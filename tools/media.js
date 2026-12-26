@@ -178,7 +178,7 @@ if (what === "social") {
       .join("")}</div>`;
   }, ids);
   await p.waitForTimeout(1500);
-  await p.screenshot({ path: root + "docs/social.png" });
+  await p.screenshot({ path: root + "docs/social.jpg", type: "jpeg", quality: 90 });
   await close();
 }
 if (what === "three") {

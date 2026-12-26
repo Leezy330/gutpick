@@ -24,6 +24,12 @@
 
 Every picture was scaled down to at most 1,000 pixels on its long side, converted to sRGB and saved as AVIF. Some had borders cropped.
 
+## Pictures shown in this repository
+
+- `docs/social.jpg`: [Table](https://www.flickr.com/photos/vutheara/8317761791) by VuTheara Kham, [Mercedes-Benz 190 SL interior](https://www.flickr.com/photos/39302751@N06/4636289718) by Spanish Coches and [Bo-Kaap, Cape Town](https://www.flickr.com/photos/neiljs/4372504424) by neiljs, all [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) and cropped. The other five are AI-generated or drawn for this project.
+- `docs/demo*.webp` and `docs/pages*.png` are recordings of the site. Every picture in them is in the library, with its credit in [`data/credits/`](../data/credits).
+- The coffee cups in `examples/` are 3D scenes made for this project ([`coffee.js`](../pipeline/designs/coffee.js)).
+
 ## If one of them is yours
 
 Open an issue with its number or a link to the original. It will be removed or its credit corrected. You don't need to give a reason.
