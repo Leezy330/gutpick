@@ -112,11 +112,25 @@ export function save() {
 export const hist = () => me.sets.flatMap((s) => s.rows),
   made = () => hist().filter((r) => r.c < 2),
   learnt = () => T.learn(hist()).length,
-  wonIds = () => [...new Set(made().map((r) => (r.c ? r.b : r.a)))],
+  // what you picked or treasured, minus what you banned
+  wonIds = () => [...new Set([...made().map((r) => (r.c ? r.b : r.a)), ...loved()])].filter((i) => feel(i) >= 0),
   leftIds = () => [...new Set(made().map((r) => (r.c ? r.a : r.b)))];
+/* What you say about one picture: treasured (it hangs in your museum) or banned (it never comes back). Winning a pair is neither. */
+export const loved = () => me.prof.love || [],
+  banned = () => me.prof.ban || [];
+export const feel = (i) => (loved().includes(i) ? 1 : banned().includes(i) ? -1 : 0);
+export function mark(i, v) {
+  // v: 1 treasure, -1 never again, 0 neither. Returns what it was, so it can be undone
+  const was = feel(i);
+  if (was === v) return was;
+  me.prof.love = loved().filter((x) => x !== i);
+  me.prof.ban = banned().filter((x) => x !== i);
+  if (v) me.prof[v > 0 ? "love" : "ban"].push(i);
+  save();
+  return was;
+}
 export const opened = (k) => !!me.prof.seals?.[k],
   ready = () => [1, 2, 3].find((k) => !opened(k) && learnt() >= FREE[k]);
-export const told = () => !!me.prof.words?.length || Object.keys(me.prof.beliefs || {}).length > 0;
 export const day = (d = new Date()) =>
   d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 export const exportAll = () =>
@@ -133,7 +147,7 @@ export async function importAll(file) {
     return say(_("That file isn't readable", "这个文件读不出来"));
   }
   const ok = (r) =>
-      r && [r.a, r.b].every((i) => Number.isInteger(i) && i >= 0 && i < W.n) && [0, 1, 2, 3].includes(r.c),
+      r && [r.a, r.b].every((i) => Number.isInteger(i) && i >= 0 && i < W.n) && [0, 1, 2, 3, 4].includes(r.c),
     sets = (o.sets || []).filter(
       (s) =>
         Number.isInteger(s.n) &&
@@ -142,6 +156,8 @@ export async function importAll(file) {
         Array.isArray(s.rows) &&
         s.rows.every(ok),
     );
+  const list = (k) =>
+    Array.isArray(o.prof?.[k]) ? o.prof[k].filter((i) => Number.isInteger(i) && i >= 0 && i < W.n) : [];
   if (o.app !== "gutpick" || !sets.length) return say(_("That isn't a Gutpick export", "这不是 Gutpick 导出的记录"));
   // The same round on both devices counts once, the longer copy wins. Everything else is kept.
   const all = me.sets.slice(),
@@ -154,7 +170,17 @@ export async function importAll(file) {
   me.sets = all
     .sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.n - b.n))
     .map((s, i) => ({ ...s, n: i + 1 }));
-  me.prof = { ...o.prof, ...me.prof, seals: { ...o.prof?.seals, ...me.prof.seals } };
+  // Treasured and banned pictures from both devices; where they disagree, this device decides
+  const love = loved(),
+    ban = banned(),
+    join = (own, other, against) => [...new Set([...other.filter((i) => !against.includes(i)), ...own])];
+  me.prof = {
+    ...o.prof,
+    ...me.prof,
+    seals: { ...o.prof?.seals, ...me.prof.seals },
+    love: join(love, list("love"), [...ban, ...(o.prof?.ban || [])]),
+    ban: join(ban, list("ban"), love),
+  };
   save();
   say(_(`Merged ${sets.length} rounds`, `已合并 ${sets.length} 轮记录`));
   go("today");
@@ -165,6 +191,7 @@ let wk,
   inline,
   seq = 0,
   reading = null;
+export const data = (name) => get(name);
 const wait = new Map(),
   base = new URL("../data/", import.meta.url),
   get = getter(base);
@@ -195,8 +222,10 @@ export function ask(op, args) {
     wk.postMessage({ id, op, args });
   });
 }
+// everything the engine learns from
+export const taste = (more) => ({ hist: hist(), love: loved(), ban: banned(), ...more });
 export const read = () =>
-  (reading ||= ask("read", { hist: hist() }).catch((e) => {
+  (reading ||= ask("read", taste()).catch((e) => {
     reading = null;
     throw e;
   }));
@@ -223,14 +252,16 @@ export const loadLib = () =>
       libReady = null;
       throw e;
     }));
+export const libOk = () => !!lib;
 export const rec = (i) => lib.subarray(i * T.REC, i * T.REC + T.REC),
   G = (i) => rec(i)[0],
   ST = (i) => {
     const s = rec(i)[2];
     return s === 255 ? -1 : s;
   },
-  cell = (i) => rec(i)[4] | (rec(i)[5] << 8),
-  held = (i) => rec(i)[1];
+  tile = (i) => rec(i)[4] | (rec(i)[5] << 8),
+  gone = (i) => rec(i)[1] === 2, // taken out of the library since; its colours stay in your strand
+  here = (ids) => ids.filter((i) => !gone(i));
 export const catName = (i) => nm(W.names[W.cats[G(i)]]),
   sty = (i) => (ST(i) < 0 ? null : nm(W.styles[ST(i)]));
 const hex = (r, g, b) => [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
@@ -259,6 +290,8 @@ export function load(i) {
   return p;
 }
 export const thumb = (i, alt, cls) => {
+  if (lib && gone(i))
+    return h("span", { class: "lost " + (cls || ""), style: `background:#${pal(i)[0]?.[0] || "888"}` }); // retired: only its colour is left
   const r = (lib && T.aspect(rec(i)[3])) || 1.3;
   return h("img", {
     src: src(i),
@@ -273,6 +306,7 @@ export const thumb = (i, alt, cls) => {
     width: Math.round(600 * r),
     height: 600,
     style: lib ? `background:#${pal(i)[0]?.[0] || "888"}` : "",
+    "data-i": i,
   });
 };
 
@@ -305,14 +339,6 @@ export const caption = (i, c) =>
   ]
     .flat()
     .filter(Boolean);
-export async function works(box, ids) {
-  box.className = "full grid";
-  const C = await Promise.all(ids.map((i) => credit(i).catch(() => null)));
-  box.replaceChildren(
-    ...ids.map((i, k) => h("figure", {}, thumb(i, C[k]?.t), h("figcaption", {}, C[k] ? caption(i, C[k]) : null))),
-  );
-}
-
 /* ---------- colour ---------- */
 export const rgb = (c) => [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16)),
   lum = (c) => {
@@ -406,6 +432,13 @@ export function paintStrand(x, w, H, rows, opt = {}) {
     x.fillRect(X, Math.min(y0, y1), bw, Math.abs(y1 - y0));
   };
   rows.forEach((r, k) => {
+    if (r.c > 1) {
+      // neither one: no colour, just a mark that you were here
+      x.globalAlpha = 0.4;
+      x.fillStyle = "#0c0c0c";
+      x.fillRect(k * bw, mid - 3, bw - Math.min(1.5, bw * 0.15), 4);
+      return;
+    }
     const a = r.c ? r.b : r.a,
       b = r.c ? r.a : r.b,
       X = k * bw,
@@ -459,6 +492,7 @@ export function strand(cv, rows, opt = {}) {
       if (!r) return off();
       if (k !== was) {
         off();
+        if (gone(r.a) || gone(r.b)) return;
         was = k;
         tip = h("div", { class: "tip" }, thumb(r.c ? r.b : r.a), thumb(r.c ? r.a : r.b));
         document.body.append(tip);

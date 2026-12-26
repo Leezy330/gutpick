@@ -443,12 +443,12 @@ window.Museum = {
         {},
         o.mine
           ? o._(
-              `${o.total} pieces in the collection, showing the ${art.length} most like you. Ceiling height, doorways, wall colour and the sky outside all come from your picks.`,
-              `已入藏 ${o.total} 件，正在展出最像你的 ${art.length} 件。层高、门洞、墙色和窗外的天，都来自你的选择。`,
+              `${art.length} on show, all treasured by you. Ceiling height, doorways, wall colour and the sky outside come from your picks.`,
+              `展出 ${art.length} 件，都是你亲手珍藏的。层高、门洞、墙色和窗外的天，来自你的选择。`,
             )
           : o._(
-              `${o.total} pieces in the collection, ${art.length} on show. The building is still bare; once you open the third seal it is rebuilt to your taste.`,
-              `已入藏 ${o.total} 件，展出 ${art.length} 件。现在的建筑还是毛坯，拆开第三道封条后，它会按你的口味重建。`,
+              `${art.length} on show, all treasured by you. The building is still bare; once you open the third seal it is rebuilt to your taste.`,
+              `展出 ${art.length} 件，都是你亲手珍藏的。建筑还是毛坯，拆开第三道封条后，它会按你的口味重建。`,
             ),
       ),
     );

@@ -17,7 +17,6 @@ import {
   loadLib,
   load,
   thumb,
-  works,
   credit,
   caption,
   strand,
@@ -31,11 +30,14 @@ import {
   view,
   FREE,
   opened,
-  told,
   ready,
   palette,
   css,
-  cell,
+  gone,
+  here,
+  loved,
+  feel,
+  taste,
   ST,
   G,
   src,
@@ -44,6 +46,7 @@ import {
 } from "./base.js";
 import { tasteOf, best, side } from "./taste.js";
 import { face, viewQuick } from "./pick.js";
+import { works, wall } from "./look.js";
 import { importBtn } from "./profile.js";
 import { quickSet } from "./share.js";
 
@@ -53,21 +56,22 @@ const NUM = (k) => _(["", "first", "second", "third"][k], "零一二三"[k]),
 /* ---------- today ---------- */
 export async function viewToday() {
   if (!made().length) return viewQuick(true);
+  const my = view.token;
+  await loadLib();
+  if (my !== view.token) return;
   const D = made(),
     n = D.length,
+    seenN = here([...new Set(hist().flatMap((r) => [r.a, r.b]))]).length,
     un = me.sets.at(-1),
     mid = un && !un.done && un.rows.length,
     k = ready(),
-    next = [1, 2, 3].find((q) => !opened(q)),
-    my = view.token;
-  await loadLib().catch(() => {});
-  if (my !== view.token) return;
+    next = [1, 2, 3].find((q) => !opened(q));
   const start = btn(
     mid
       ? _(`Carry on, ${un.plan.length - un.rows.length} left`, `接着选，还剩 ${un.plan.length - un.rows.length} 组`)
       : _("Start a round of 40", "开始一轮，40 组"),
     "#choose",
-    k || !told(),
+    k,
   );
   const [t, p, act] = k
     ? [
@@ -80,28 +84,19 @@ export async function viewToday() {
         ][k],
         btn(_("Open it", "去拆封"), "#profile"),
       ]
-    : !told()
-      ? [
-          _("Say who you think you are, before you find out", "先说说你以为的自己"),
-          _(
-            "One minute, sealed until you've picked enough. Without it there's no way to measure the gap.",
-            "一分钟写完，封起来，等选够了再对照。没有这一步，就量不出你和自己的差距。",
-          ),
-          btn(_("Write it down", "写下你以为的自己"), "#self"),
-        ]
-      : [
-          next
-            ? _(
-                `${FREE[next] - learnt()} picks to the ${NUM(next)} seal`,
-                `离第${NUM(next)}道封条，还差 ${FREE[next] - learnt()} 次`,
-              )
-            : _("The strand keeps growing", "带子还在变长"),
-          _(
-            "A round takes two or three minutes. Don't think too long; the first look is the honest one.",
-            "每轮 40 组，两三分钟。别想太久，第一眼最诚实。",
-          ),
-          null,
-        ];
+    : [
+        next
+          ? _(
+              `${FREE[next] - learnt()} picks to the ${NUM(next)} seal`,
+              `离第${NUM(next)}道封条，还差 ${FREE[next] - learnt()} 次`,
+            )
+          : _("The strand keeps growing", "带子还在变长"),
+        _(
+          "A round takes two or three minutes. Don't think too long; the first look is the honest one.",
+          "每轮 40 组，两三分钟。别想太久，第一眼最诚实。",
+        ),
+        null,
+      ];
   const cv = h("canvas", {
       id: "strand",
       role: "img",
@@ -109,18 +104,40 @@ export async function viewToday() {
     }),
     L = me.sets.filter((s) => s.done).at(-1),
     kept = L
-      ? L.rows
-          .filter((r) => r.c < 2)
-          .map((r) => (r.c ? r.b : r.a))
-          .slice(-10)
+      ? here(L.rows.filter((r) => r.c < 2).map((r) => (r.c ? r.b : r.a)))
+          .slice(-14)
           .reverse()
-      : [];
+      : [],
+    mine = here(loved()).reverse(),
+    more = h("div", { class: "row" }, btn(_("More like these", "看更多"), "#discover", true)),
+    fresh = sec(
+      h("h2", {}, _("Found for you", "替你找到的")),
+      h(
+        "p",
+        {},
+        _("You haven't seen these. Treasure the ones that stop you.", "这些你都没见过。看到走不动的，就珍藏。"),
+      ),
+      h("div", { class: "wait" }),
+      more,
+    );
   page(
     h(
       "div",
       { class: "home" },
       h("div", { class: "w top" }, h("div", {}, h("h1", {}, t), h("p", {}, p)), h("div", { class: "row" }, act, start)),
-      h("div", { class: "sw" }, cv),
+    ),
+    learnt() >= 24 ? fresh : null,
+    mine.length
+      ? sec(
+          h("h2", {}, _("In your museum", "你珍藏的")),
+          wall(mine.slice(0, 14)),
+          h("div", { class: "row" }, btn(_("Go in", "进美术馆"), "#museum", true)),
+        )
+      : null,
+    h(
+      "section",
+      { class: "band" },
+      h("div", { class: "sw short" }, cv),
       h(
         "div",
         { class: "w cap" },
@@ -136,8 +153,8 @@ export async function viewToday() {
           "span",
           {},
           _(
-            `${n} picks, ${new Set(D.flatMap((r) => [r.a, r.b])).size} of ${W.n.toLocaleString("en")} images seen`,
-            `${n} 次选择，见过 ${new Set(D.flatMap((r) => [r.a, r.b])).size} 件，图库共 ${W.n} 件`,
+            `${n} picks, ${seenN} of ${W.live.toLocaleString("en")} images seen`,
+            `${n} 次选择，见过 ${seenN} 件，图库共 ${W.live} 件`,
           ),
         ),
       ),
@@ -190,17 +207,25 @@ export async function viewToday() {
         ),
     kept.length
       ? sec(
-          h("h2", {}, _("What you kept last time", "上一轮你留下的")),
+          h("h2", {}, _("What you picked last time", "上一轮你选中的")),
           h(
-            "div",
-            { class: "th full" },
-            kept.map((i) => thumb(i)),
+            "p",
+            {},
+            _(
+              "Open one to see it large. If you truly love it, treasure it and it goes into your museum.",
+              "点开看大图。真心喜欢的就珍藏，它会挂进你的美术馆。",
+            ),
           ),
+          wall(kept),
           h(
             "div",
             { class: "row" },
-            h("a", { href: "#museum" }, _("They're already hanging in your museum", "它们已经挂进你的美术馆")),
-            quickSet() ? h("a", { href: "#result" }, _("Your quick result and share card", "快测结果和分享卡")) : null,
+            quickSet() ? btn(_("My portrait and share card", "我的画像和分享卡"), "#result", true) : null,
+            btn(
+              me.prof.guess ? _("Say who I am again", "重新说说我自己") : _("Say who I think I am", "说说我以为的自己"),
+              "#guess",
+              true,
+            ),
           ),
         )
       : null,
@@ -218,6 +243,15 @@ export async function viewToday() {
     ),
   );
   strand(cv, D, { tip: true });
+  if (learnt() < 24) return;
+  // a handful the engine thinks you'd stop for
+  const ids = await ask(
+    "discover",
+    taste({ n: 18, cats: face.k < 0 ? null : W.scenes[face.k].cats.map((c) => W.cat[c]) }),
+  ).catch(() => null);
+  if (my !== view.token) return;
+  if (ids?.length) $(".wait", fresh).replaceWith(wall(ids));
+  else fresh.remove();
 }
 function faces() {
   const cnt = W.scenes.map(() => 0);
@@ -289,18 +323,15 @@ export async function viewDiscover() {
       ),
     ),
   );
-  const grid = h("div", { class: "full grid" }),
+  const grid = h("div"),
     add = async () => {
       const wait = h("p", { class: "dim full" }, _("Looking through the library for you", "正在图库里替你找"));
-      grid.append(wait);
-      const ids = await ask("discover", { hist: hist(), n: 24, cats, skip: more });
-      if (my !== view.token || !ids) return;
-      more.push(...ids);
-      const C = await Promise.all(ids.map((i) => credit(i).catch(() => null)));
+      grid.after(wait);
+      const ids = await ask("discover", taste({ n: 24, cats, skip: more })).catch(() => null);
       wait.remove();
-      grid.append(
-        ...ids.map((i, k) => h("figure", {}, thumb(i, C[k]?.t), h("figcaption", {}, C[k] ? caption(i, C[k]) : null))),
-      );
+      if (my !== view.token || !ids) return;
+      await works(grid, ids, more.length);
+      more.push(...ids);
     };
   page(
     sec(
@@ -309,8 +340,8 @@ export async function viewDiscover() {
         "p",
         {},
         _(
-          `From ${W.n.toLocaleString("en")} images, the ones closest to what your ${made().length} picks say. If they feel wrong, pick some more.`,
-          `从 ${W.n} 张图里，按你的 ${made().length} 次选择找出来的。要是觉得不对，就再选几轮。`,
+          `From ${W.live.toLocaleString("en")} images, the ones closest to what your ${made().length} picks say. Treasure what you love, and tell me what should never come back; the next ones get better.`,
+          `从 ${W.live} 张图里，按你的 ${made().length} 次选择找出来的。喜欢的珍藏，讨厌的点别再出现，后面会越找越准。`,
         ),
       ),
       chips,
@@ -321,313 +352,6 @@ export async function viewDiscover() {
   await add();
 }
 
-/* ---------- map: the whole library laid out by likeness; only where you've been is lit ---------- */
-export async function viewMap() {
-  const my = view.token;
-  await loadLib();
-  if (my !== view.token) return;
-  const [gw, gh] = W.grid,
-    { tw, th, cols, cell: cs, files } = W.atlas,
-    state = new Uint8Array(W.n);
-  for (const r of hist()) {
-    state[r.a] ||= 1;
-    state[r.b] ||= 1;
-  }
-  for (const r of made()) state[r.c ? r.b : r.a] = 2;
-  const at = new Int32Array(gw * gh).fill(-1);
-  for (let i = 0; i < W.n; i++) at[cell(i)] = i;
-  const seen = state.reduce((s, v) => s + (v > 0), 0),
-    any = seen > 0,
-    cv = h("canvas", { role: "img", "aria-label": _("Map of the library", "作品地图") }),
-    x = cv.getContext("2d"),
-    chips = h("div", { class: "hud bl" }),
-    card = h("div", { class: "card", hidden: true });
-  page(
-    h(
-      "div",
-      { class: "full-v" },
-      cv,
-      h(
-        "div",
-        { class: "hud tl st" },
-        h(
-          "h2",
-          {},
-          any
-            ? _(
-                `You've walked ${((seen / W.n) * 100).toFixed(1)}% of it`,
-                `你走过了 ${((seen / W.n) * 100).toFixed(1)}%`,
-              )
-            : _("The whole library", "整个图库"),
-        ),
-        h(
-          "p",
-          { id: "how" },
-          any
-            ? _(
-                "Similar images sit together. Only the ones you've seen are lit; tap one to see who made it.",
-                "相似的作品挨在一起。只有你见过的才亮，点开能看是谁做的。",
-              )
-            : _("Similar images sit together. It lights up as you pick.", "相似的作品挨在一起，选过的地方会亮起来。"),
-        ),
-      ),
-      chips,
-      card,
-    ),
-  );
-  let mode = any ? "seen" : "all",
-    heat = null,
-    z = 1,
-    ox = 0,
-    oy = 0;
-  const imgs = [],
-    mask = h("canvas", { width: gw, height: gh }),
-    big = new Map();
-  const veil = () => {
-    const m = mask.getContext("2d"),
-      D = m.createImageData(gw, gh);
-    for (let c = 0; c < gw * gh; c++) {
-      const i = at[c],
-        o = c * 4;
-      let a = 255;
-      if (i >= 0) {
-        const s = state[i];
-        if (mode === "all") a = 0;
-        else if (mode === "seen") a = s ? 0 : 225;
-        else if (mode === "won") a = s === 2 ? 0 : s ? 205 : 236;
-        else {
-          const v = 1 - heat[i];
-          a = Math.round(18 + v ** 0.7 * 222);
-        }
-      }
-      D.data[o] = D.data[o + 1] = D.data[o + 2] = 12;
-      D.data[o + 3] = a;
-    }
-    m.putImageData(D, 0, 0);
-  };
-  let queued = false;
-  const draw = () => {
-    if (!queued) {
-      queued = true;
-      requestAnimationFrame(() => {
-        queued = false;
-        paint();
-      });
-    }
-  };
-  const paint = () => {
-    const w = cv.clientWidth,
-      H = cv.clientHeight,
-      d = Math.min(2, devicePixelRatio || 1);
-    if (!w) return;
-    if (cv.width !== Math.round(w * d) || cv.height !== Math.round(H * d)) {
-      cv.width = Math.round(w * d);
-      cv.height = Math.round(H * d);
-    }
-    x.setTransform(d, 0, 0, d, 0, 0);
-    x.fillStyle = "#0c0c0c";
-    x.fillRect(0, 0, w, H);
-    const s = base() * z;
-    x.imageSmoothingEnabled = true;
-    imgs.forEach((im, k) => {
-      if (im)
-        x.drawImage(
-          im,
-          ox + (((k % cols) * tw) / cs) * s,
-          oy + ((((k / cols) | 0) * th) / cs) * s,
-          (im.width / cs) * s,
-          (im.height / cs) * s,
-        );
-    });
-    if (s > 70) {
-      const c0 = Math.max(0, Math.floor(-ox / s)),
-        c1 = Math.min(gw - 1, Math.floor((w - ox) / s)),
-        r0 = Math.max(0, Math.floor(-oy / s)),
-        r1 = Math.min(gh - 1, Math.floor((H - oy) / s));
-      for (let r = r0; r <= r1; r++)
-        for (let c = c0; c <= c1; c++) {
-          const i = at[r * gw + c];
-          if (i < 0 || (mode !== "all" && mode !== "heat" && !state[i])) continue;
-          let m = big.get(i);
-          if (!m) {
-            if (big.size > 260) big.delete(big.keys().next().value);
-            m = new Image();
-            m.onload = () => {
-              if (my === view.token) draw();
-            };
-            m.src = src(i);
-            big.set(i, m);
-          }
-          if (m.complete && m.naturalWidth) {
-            const q = Math.min(m.naturalWidth, m.naturalHeight);
-            x.drawImage(m, (m.naturalWidth - q) / 2, (m.naturalHeight - q) * 0.42, q, q, ox + c * s, oy + r * s, s, s);
-          }
-        }
-    }
-    x.imageSmoothingEnabled = false;
-    x.drawImage(mask, ox, oy, gw * s, gh * s);
-    if (z < 3.2) {
-      x.fillStyle = "#fff";
-      x.textAlign = "center";
-      x.font = `900 ${Math.max(15, Math.min(30, s * 6))}px ${css("--serif")}`;
-      x.shadowColor = "#000";
-      x.shadowBlur = 14;
-      W.labels.forEach(([c, u, v]) => x.fillText(nm(W.names[W.cats[c]]), ox + u * s, oy + v * s));
-      x.shadowBlur = 0;
-    }
-  };
-  const base = () => Math.max(cv.clientWidth / gw, cv.clientHeight / gh),
-    home = () => {
-      z = 1;
-      ox = (cv.clientWidth - gw * base()) / 2;
-      oy = (cv.clientHeight - gh * base()) / 2;
-    },
-    zoom = (f, X, Y) => {
-      const n = Math.max(0.6, Math.min(48, z * f));
-      ox = X - ((X - ox) * n) / z;
-      oy = Y - ((Y - oy) * n) / z;
-      z = n;
-      draw();
-    };
-  const setMode = async (m) => {
-    if (m === "heat" && !heat) {
-      const A = await read().catch(() => null);
-      if (!A || my !== view.token) return;
-      const o = Array.from(A.mean.keys()).sort((a, b) => A.mean[a] - A.mean[b]);
-      heat = new Float32Array(o.length);
-      o.forEach((i, k) => (heat[i] = k / o.length));
-    }
-    if (m !== mode)
-      $("#how").textContent =
-        m === "heat"
-          ? _(
-              "The brighter a place, the more it looks like what you pick. The dark parts you'd walk past.",
-              "越亮的地方越像你会选的，暗的地方你大概会走过去。",
-            )
-          : m === "won"
-            ? _("Only the ones you kept are lit.", "只有你选中的才亮。")
-            : _(
-                "Similar images sit together. Only the ones you've seen are lit; tap one to see who made it.",
-                "相似的作品挨在一起。只有你见过的才亮，点开能看是谁做的。",
-              );
-    mode = m;
-    veil();
-    draw();
-    [...chips.querySelectorAll("[data-m]")].forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.m === m)));
-  };
-  chips.append(
-    ...(any
-      ? [
-          ["seen", _("Seen", "走过的")],
-          ["won", _("Kept", "选中的")],
-          ...(learnt() >= 24 ? [["heat", _("Where you'd feel at home", "你会喜欢的地方")]] : []),
-        ]
-      : []
-    ).map(([m, t]) =>
-      h("button", { class: "chip", "data-m": m, "aria-pressed": String(m === mode), onclick: () => setMode(m) }, t),
-    ),
-    h(
-      "button",
-      { class: "chip", onclick: () => zoom(1.7, cv.clientWidth / 2, cv.clientHeight / 2) },
-      _("Closer", "放大"),
-    ),
-    h(
-      "button",
-      { class: "chip", onclick: () => zoom(1 / 1.7, cv.clientWidth / 2, cv.clientHeight / 2) },
-      _("Back", "缩小"),
-    ),
-  );
-  const hit = async (X, Y) => {
-    const s = base() * z,
-      c = Math.floor((X - ox) / s),
-      r = Math.floor((Y - oy) / s),
-      i = c >= 0 && c < gw && r >= 0 && r < gh ? at[r * gw + c] : -1;
-    if (i < 0 || (!state[i] && mode !== "all")) {
-      card.hidden = true;
-      if (i >= 0) say(_("You haven't been here yet", "这里你还没走到"));
-      return;
-    }
-    const C = await credit(i).catch(() => null);
-    if (my !== view.token) return;
-    card.replaceChildren(
-      thumb(i),
-      h(
-        "div",
-        {},
-        C ? caption(i, C) : null,
-        state[i]
-          ? [
-              h("br"),
-              h(
-                "span",
-                { class: "dim" },
-                state[i] === 2 ? _("You kept it", "你选了它") : _("You left it", "你放弃了它"),
-              ),
-            ]
-          : null,
-      ),
-      h("button", { "aria-label": _("Close", "关闭"), onclick: () => (card.hidden = true) }, "×"),
-    );
-    card.hidden = false;
-  };
-  const P = new Map();
-  let moved = 0,
-    gapD = 0;
-  cv.addEventListener("pointerdown", (e) => {
-    cv.setPointerCapture(e.pointerId);
-    P.set(e.pointerId, [e.offsetX, e.offsetY]);
-    moved = 0;
-    gapD = 0;
-  });
-  cv.addEventListener("pointermove", (e) => {
-    const p = P.get(e.pointerId);
-    if (!p) return;
-    const q = [e.offsetX, e.offsetY];
-    if (P.size === 1) {
-      ox += q[0] - p[0];
-      oy += q[1] - p[1];
-      moved += Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]);
-      draw();
-    }
-    P.set(e.pointerId, q);
-    if (P.size === 2) {
-      const [a, b] = [...P.values()],
-        d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      if (gapD) zoom(d / gapD, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
-      gapD = d;
-      moved = 99;
-    }
-  });
-  for (const t of ["pointerup", "pointercancel"])
-    cv.addEventListener(t, (e) => {
-      P.delete(e.pointerId);
-      if (t === "pointerup" && moved < 6 && !P.size) hit(e.offsetX, e.offsetY);
-      gapD = 0;
-    });
-  cv.addEventListener(
-    "wheel",
-    (e) => {
-      e.preventDefault();
-      zoom(Math.exp(-e.deltaY * 0.0016), e.offsetX, e.offsetY);
-    },
-    { passive: false },
-  );
-  home();
-  veil();
-  draw();
-  new ResizeObserver(() => {
-    if (cv.isConnected) draw();
-  }).observe(cv);
-  files.forEach((f, k) => {
-    const m = new Image();
-    m.onload = () => {
-      imgs[k] = m;
-      if (my === view.token) draw();
-    };
-    m.src = new URL("../" + f, import.meta.url).href;
-  });
-}
-
 /* ---------- museum ---------- */
 const script = (u) =>
   new Promise((ok, no) => {
@@ -636,27 +360,78 @@ const script = (u) =>
     s.onerror = no;
     document.head.append(s);
   });
+// Only what you treasured yourself hangs here. Winning a pair is not enough.
 export async function viewMuseum() {
-  const my = view.token,
-    D = made();
-  if (D.length < 10)
-    return page(
+  const my = view.token;
+  await loadLib();
+  if (my !== view.token) return;
+  const L = here(loved()).reverse(),
+    box = h("div");
+  if (!L.length) {
+    const won = here(wonIds()).reverse();
+    page(
       sec(
-        h("h1", {}, _("Your museum has nothing on the walls yet", "美术馆还没有藏品")),
+        h("h1", {}, _("Your museum is waiting for its first picture", "你的美术馆，等你挂上第一张")),
         h(
           "p",
           {},
           _(
-            "Everything you keep gets hung here. Pick 30 pairs and walk in.",
-            "你选中的作品会一件件挂进来。选完 30 组，就能走进去看。",
+            "Only what you treasure yourself hangs here. While picking, tap the heart on a picture or hold your finger on it.",
+            "这里只收你亲手珍藏的。选图时点图上的心，或者长按图片，就能收进来。",
           ),
         ),
-        btn(_("Start picking", "开始选"), "#quick"),
+        won.length ? null : btn(_("Start picking", "开始选"), "#quick"),
       ),
+      won.length
+        ? sec(
+            h("h2", {}, _("Start with these?", "先从这些里挑？")),
+            h(
+              "p",
+              {},
+              _(
+                "You picked them over something else. Is there one you truly love?",
+                "这些是你二选一时选中的。有没有哪张，是你真心喜欢的？",
+              ),
+            ),
+            box,
+          )
+        : null,
     );
+    if (won.length) works(box, won.slice(0, 30));
+    return;
+  }
+  page(
+    h(
+      "section",
+      { class: "w st" },
+      h("h1", {}, _("Your museum", "你的美术馆")),
+      h(
+        "p",
+        {},
+        _(
+          `${L.length} ${L.length === 1 ? "picture" : "pictures"}, every one treasured by you.`,
+          `${L.length} 件，每一件都是你亲手珍藏的。`,
+        ),
+      ),
+      h(
+        "div",
+        { class: "row" },
+        btn(_("Walk through the rooms", "走进展厅"), "#rooms"),
+        learnt() >= 24 ? btn(_("Find more to hang", "再找几张来挂"), "#discover", true) : null,
+      ),
+    ),
+    h("section", { class: "w hang" }, box),
+  );
+  works(box, L);
+}
+export async function viewRooms() {
+  const my = view.token;
+  await loadLib();
+  if (my !== view.token) return;
+  const L = here(loved()).reverse();
+  if (!L.length) return go("museum");
   const box = h("div", { class: "full-v" }, h("div", { id: "boot" }, _("Hanging the pictures", "正在布展")));
   page(box);
-  await loadLib();
   try {
     if (!window.THREE) await script("../vendor/three.min.js");
     if (!window.Museum) await script("museum.js");
@@ -669,15 +444,7 @@ export async function viewMuseum() {
     );
   }
   const A = learnt() >= 16 ? await read().catch(() => null) : null,
-    count = new Map();
-  for (const r of D) {
-    const w = r.c ? r.b : r.a;
-    count.set(w, (count.get(w) || 0) + 1);
-  }
-  const flat = new Set(["paint", "photo", "film", "poster", "comic", "ai", "nature", "arch", "interior", "shop"]),
-    rank = (i) => (A ? A.mean[i] : 0) + count.get(i) * 0.3,
-    all = [...count.keys()].sort((a, b) => rank(b) - rank(a)),
-    ids = all.filter((i) => flat.has(W.cats[G(i)])).slice(0, 22),
+    ids = L.slice(0, 30),
     C = await Promise.all(ids.map((i) => credit(i).catch(() => null))),
     a = (k) => (A && opened(3) && A.axes[k]?.sure ? A.axes[k].p : 0.5);
   if (my !== view.token) return;
@@ -699,10 +466,10 @@ export async function viewMuseum() {
       load: canvas,
       info: (i) => (C[ids.indexOf(i)] ? caption(i, C[ids.indexOf(i)]) : []),
       h,
-      pal: palette(all.slice(0, 40), 8),
+      pal: palette(L.slice(0, 40), 8),
       mine: opened(3),
       t: { sat: a(0), warm: a(1), light: a(2), space: a(4), sym: a(5), geo: a(10), grand: a(12), patina: a(8) },
-      total: count.size,
+      total: L.length,
       alive: () => my === view.token,
     });
   } catch (e) {
@@ -710,12 +477,8 @@ export async function viewMuseum() {
     box.replaceChildren(
       sec(
         h("h2", {}, _("This device can't open the 3D rooms", "这台设备打不开三维展厅")),
-        h(
-          "p",
-          {},
-          _("You can still see everything you kept on the Credits page.", "可以在“出处”里看你见过的全部作品。"),
-        ),
-        btn(_("Go there", "去看"), "#credits"),
+        h("p", {}, _("The pictures themselves are all on the museum page.", "藏品都在美术馆页面里，一样能看。")),
+        btn(_("Back to the museum", "回美术馆"), "#museum"),
       ),
     );
   }
@@ -769,7 +532,7 @@ export async function viewStudio() {
   await loadLib();
   const A = open ? await read().catch(() => null) : null;
   if (my !== view.token) return;
-  const won = wonIds(),
+  const won = here(wonIds()),
     bar = (t, p, v, hot, mid) =>
       h(
         "div",
@@ -797,8 +560,8 @@ export async function viewStudio() {
               "每份委托都列出了依据。复制给任何 AI，它就知道该做什么、为什么。",
             )
           : _(
-              `They open at ${GATE} picks. Sooner than that they'd be pretty, but they wouldn't be you. The museum is the exception: it grows with every pick and you can walk in now.`,
-              `选满 ${GATE} 次才开工。太早做，只会好看，不会像你。美术馆是例外：它随你的选择一起长，现在就能进。`,
+              `They open at ${GATE} picks. Sooner than that they'd be pretty, but they wouldn't be you. The museum is the exception: whatever you treasure hangs there, and you can walk in now.`,
+              `选满 ${GATE} 次才开工。太早做，只会好看，不会像你。美术馆是例外：你珍藏的都挂在里面，现在就能进。`,
             ),
       ),
       h(
@@ -925,19 +688,20 @@ export async function viewStudio() {
 /* ---------- credits ---------- */
 export async function viewCredits() {
   await loadLib();
-  const ids = [...new Set(hist().flatMap((r) => [r.a, r.b]))].reverse(),
+  const ids = here([...new Set([...hist().flatMap((r) => [r.a, r.b]), ...loved()])]).reverse(),
     box = h("div");
   let n = 60;
   const more = btn(
       _("60 more", "再看 60 件"),
       () => {
+        works(box, ids.slice(n, n + 60), true);
         n += 60;
-        draw();
+        more.hidden = n >= ids.length;
       },
       true,
     ),
-    draw = async () => {
-      await works(box, ids.slice(0, n));
+    draw = () => {
+      works(box, ids.slice(0, n));
       more.hidden = n >= ids.length;
     };
   page(
