@@ -1,0 +1,17 @@
+name: It got my taste wrong (or right)
+description: Tell us what the result said and what you think
+labels: [reading]
+body:
+  - type: textarea
+    id: said
+    attributes:
+      label: What it said about you
+    validations: { required: true }
+  - type: textarea
+    id: think
+    attributes:
+      label: What you think is true instead
+  - type: input
+    id: picks
+    attributes:
+      label: Roughly how many picks

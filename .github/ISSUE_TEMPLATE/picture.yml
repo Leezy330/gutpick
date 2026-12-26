@@ -1,0 +1,20 @@
+name: A picture should go
+description: Yours and you want it removed, wrongly credited, not suitable, or just ugly
+labels: [picture]
+body:
+  - type: input
+    id: which
+    attributes:
+      label: Which picture
+      description: The number in the picture's file name, its title, or a link to the original
+    validations: { required: true }
+  - type: dropdown
+    id: why
+    attributes:
+      label: What is wrong
+      options: [It is my work and I want it removed, The credit or licence is wrong, Someone can be recognised in it, It is not suitable, It is in the wrong category or style, It is not good enough]
+    validations: { required: true }
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else

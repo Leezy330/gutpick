@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Nine Hills: one coffee a month</title>
+<!-- Built from TASTE.md in this folder. Nine Hills is a made-up roaster. -->
+<style>
+@font-face { font-family: Gotisch; src: url(../fonts/grenze-gotisch.woff2); font-weight: 300 700; }
+@font-face { font-family: Spectral; src: url(../fonts/spectral-400.woff2); }
+@font-face { font-family: Spectral; src: url(../fonts/spectral-italic.woff2); font-style: italic; }
+:root { --bg: #060606; --bone: #e7e5e1; --dim: #9b907f; --line: #333333; --blood: #6d1412; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--bone); font: 19px/1.6 Spectral, serif; overflow-x: hidden; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--bone); outline-offset: 5px; }
+h1, h2 { font-family: Gotisch, serif; font-weight: 500; line-height: .82; letter-spacing: -.015em; }
+.hero { min-height: 100svh; position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 40px 5vw 56px; }
+.hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 74% 50%; }
+.hero::after { content: ""; position: absolute; inset: auto 0 0; height: 30%; background: linear-gradient(transparent, var(--bg)); }
+.hero > :not(img) { position: relative; z-index: 1; }
+.name { font: 500 34px/1 Gotisch, serif; }
+.hero h1 { font-size: clamp(96px, 14vw, 214px); margin-top: 9vh; }
+.hero h1 span { display: block; }
+.hero h1 span + span { margin-left: .55em; }
+.hero p { max-width: 25em; margin: 26px 0 26px; }
+.go { display: inline-block; background: var(--blood); padding: 13px 26px 12px; text-decoration: none; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 14px 100%); transition: background .34s; }
+.go:hover { background: #94201c; }
+.lot { position: relative; padding: 22vh 5vw 24vh; background: linear-gradient(112deg, var(--bg) 24%, #3a0b0b 58%, var(--bg) 92%); }
+.lot h2 { font-size: clamp(76px, 12.5vw, 200px); margin-left: 16vw; }
+.lot p { margin: 34px 0 0 16vw; max-width: 24em; }
+.when { padding: 12vh 5vw 18vh; max-width: 1300px; }
+.when p { font: 400 clamp(38px, 5.4vw, 84px)/1.02 Gotisch, serif; color: var(--dim); }
+.when p + p { margin: .2em 0 0 1.1em; }
+.when p + p + p { margin-left: 2.2em; color: var(--bone); }
+.price { padding: 0 5vw 20vh; }
+.price h2 { font-size: clamp(62px, 9vw, 150px); }
+.price p { margin: 22px 0 28px; }
+footer { padding: 40px 5vw; color: var(--dim); font-size: 15px; font-style: italic; }
+@media (max-width: 900px) { .hero img { object-position: 79% 50%; } .hero h1 { font-size: 22.5vw; margin-top: 3vh; } .hero h1 span + span { margin-left: .5em; } .lot h2, .lot p { margin-left: 6vw; } }
+</style>
+<header class="hero">
+  <img src="cup.avif" alt="A bone-white cup of coffee in a single beam of light, beans scattered on dark red cloth" width="1800" height="1125">
+  <div>
+    <div class="name">Nine Hills</div>
+    <h1><span>One coffee</span><span>a month</span></h1>
+  </div>
+  <div>
+    <p>We buy one small lot, roast it on the first Monday and post it the same day.</p>
+    <a class="go" href="#start">Start with January</a>
+  </div>
+</header>
+<section class="lot">
+  <h2>Nyeri, Kenya</h2>
+  <p>January’s lot, washed. Blackcurrant, pink grapefruit, and brown sugar at the very end.</p>
+</section>
+<section class="when">
+  <p>On Monday we roast.</p>
+  <p>By evening it is in the post.</p>
+  <p>Ten days on, it is ready.</p>
+</section>
+<section class="price" id="start">
+  <h2>$22 a month</h2>
+  <p>For 340 grams. Skip a month or stop whenever you like.</p>
+  <a class="go" href="#start">Start with January</a>
+</section>
+<footer>Nine Hills is a made-up roaster. This page was built from the TASTE.md in this folder.</footer>
+</html>

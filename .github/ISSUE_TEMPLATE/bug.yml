@@ -1,0 +1,14 @@
+name: Something is broken
+description: A page, button or download that does not work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What you did, and what happened
+    validations: { required: true }
+  - type: input
+    id: where
+    attributes:
+      label: Browser and device
+    validations: { required: true }

@@ -1,0 +1,7 @@
+{
+  "name": "gutpick",
+  "owner": { "name": "Gutpick contributors" },
+  "plugins": [
+    { "name": "gutpick", "source": "./", "description": "Makes your agent design in your own measured taste, from your TASTE.md." }
+  ]
+}

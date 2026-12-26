@@ -1,0 +1,16 @@
+{
+  "name": "gutpick",
+  "version": "1.0.0",
+  "description": "Find out what you actually like, from blind picks. Then hand it to your AI as TASTE.md.",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node test/serve.js",
+    "test": "node --test test/unit.test.js",
+    "accuracy": "node test/accuracy.js",
+    "test:images": "node test/images.js",
+    "test:browser": "node test/flow.js && node test/flow.js mobile zh && node test/pages.js && node test/pages.js mobile zh && node test/backup.js"
+  }
+}
