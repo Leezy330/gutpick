@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Nine Hills! One coffee a month</title>
+<!-- Built from TASTE.md in this folder. Nine Hills is a made-up roaster. -->
+<style>
+@font-face { font-family: Shrik; src: url(../fonts/shrikhand.woff2); }
+@font-face { font-family: Archivo; src: url(../fonts/archivo.woff2); font-weight: 400 900; font-stretch: 125%; }
+:root { --gold: #deca8d; --sky: #8ec5fe; --red: #f94a20; --ink: #281a1b; --cream: #fcf0f4; --pink: #febfd6; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--gold); color: var(--ink); font: 700 19px/1.4 Archivo, sans-serif; overflow-x: hidden; }
+a { color: inherit; }
+:focus-visible { outline: 4px solid var(--ink); outline-offset: 4px; }
+h1, h2 { font: 400 1em/.86 Shrik, serif; letter-spacing: -.01em; }
+.hero { position: relative; min-height: 100svh; overflow: hidden; background: var(--sky); }
+.hero svg.art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero h1 { position: absolute; left: 3vw; top: 7vh; font-size: min(21vw, 40vh); color: var(--cream); -webkit-text-stroke: .085em var(--ink); paint-order: stroke fill; transform: rotate(-5deg); transform-origin: 0 0; }
+.hero h1 b { font-weight: 400; display: block; color: var(--gold); margin-left: 1.05em; font-size: .8em; white-space: nowrap; }
+.name { position: absolute; right: 26px; top: 20px; background: var(--ink); color: var(--gold); font: 400 30px/1 Shrik, serif; padding: 12px 20px 14px; border-radius: 40px; transform: rotate(4deg); }
+.pitch { position: absolute; left: 4vw; bottom: 5vh; width: min(400px, 60vw); background: var(--cream); border: 4px solid var(--ink); border-radius: 22px; padding: 20px 22px 24px; box-shadow: 9px 9px 0 var(--ink); transform: rotate(-2deg); }
+.go { display: inline-block; margin-top: 14px; background: var(--red); color: #fff; font: 900 20px/1 Archivo, sans-serif; font-stretch: 125%; text-decoration: none; padding: 16px 22px; border: 4px solid var(--ink); border-radius: 60px; box-shadow: 0 6px 0 var(--ink); transition: transform .16s, box-shadow .16s; }
+.go:hover { transform: translateY(4px) rotate(-1deg); box-shadow: 0 2px 0 var(--ink); }
+.stick { position: absolute; right: 5vw; bottom: 6vh; width: min(230px, 32vw); transition: transform .16s; }
+.stick:hover, .mug:hover { transform: rotate(8deg) scale(1.05); }
+.mug { transition: transform .16s; transform-box: fill-box; transform-origin: 50% 60%; }
+.lot { display: grid; grid-template-columns: 1.25fr 1fr; border-block: 6px solid var(--ink); }
+.lot > div { padding: 7vh 4vw; }
+.lot h2 { font-size: clamp(70px, 12vw, 190px); color: var(--red); }
+.lot p { font-size: 24px; margin-top: 20px; max-width: 20em; }
+.taste { background: var(--pink); display: grid; align-content: center; gap: 14px; justify-items: start; border-left: 6px solid var(--ink); }
+.taste span { background: var(--cream); border: 4px solid var(--ink); border-radius: 50px; padding: 10px 24px 12px; font: 400 clamp(26px, 3.2vw, 46px)/1 Shrik, serif; }
+.taste span:nth-child(2) { background: var(--gold); margin-left: 12%; transform: rotate(-3deg); }
+.taste span:nth-child(3) { background: var(--sky); margin-left: 3%; transform: rotate(2deg); }
+.when { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 6px solid var(--ink); }
+.when div { padding: 5vh 3vw 6vh; font-size: 22px; }
+.when div:nth-child(1) { background: var(--red); color: #fff; }
+.when div:nth-child(2) { background: var(--cream); border-inline: 6px solid var(--ink); }
+.when div:nth-child(3) { background: var(--sky); }
+.when b { display: block; font: 400 clamp(34px, 4.6vw, 70px)/.95 Shrik, serif; margin-bottom: 10px; }
+.price { padding: 9vh 4vw; text-align: center; background: repeating-conic-gradient(from 0deg at 50% 120%, var(--gold) 0 7deg, #fcf0f4 7deg 14deg); }
+.price h2 { font-size: clamp(80px, 17vw, 270px); }
+footer { background: var(--ink); color: var(--cream); padding: 26px 4vw; font-size: 15px; }
+@media (min-width: 901px) { .hero h1 { font-size: min(18.5vw, 36vh); } .hero h1 b { font-size: .8em; margin-left: .12em; } .stick { bottom: auto; top: 20vh; } }
+@media (max-width: 900px) { .hero h1 { font-size: 27vw; top: 9vh; } .hero h1 b { font-size: .66em; margin-left: .3em; } .hero svg.art { transform: scale(1.3); transform-origin: 50% 0; } .lot, .when { grid-template-columns: 1fr; } .taste { border: 0; border-top: 6px solid var(--ink); } .when div:nth-child(2) { border: 0; border-block: 6px solid var(--ink); } }
+@media (max-width: 600px) { .pitch { width: 58vw; font-size: 16px; padding: 14px; } .go { font-size: 16px; } .stick { width: 28vw; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<header class="hero">
+  <svg class="art" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A red mug with a checkerboard band on striped hills"><rect width="1440" height="900" fill="#8ec5fe"/><g fill="#febfd6"><path d="M720 560L2220 560L2207 756Z"/><path d="M720 560L2169 948L2106 1134Z"/><path d="M720 560L2019 1310L1910 1473Z"/><path d="M720 560L1781 1621L1633 1750Z"/><path d="M720 560L1470 1859L1294 1946Z"/><path d="M720 560L1108 2009L916 2047Z"/><path d="M720 560L720 2060L524 2047Z"/><path d="M720 560L332 2009L146 1946Z"/><path d="M720 560L-30 1859L-193 1750Z"/><path d="M720 560L-341 1621L-470 1473Z"/><path d="M720 560L-579 1310L-666 1134Z"/><path d="M720 560L-729 948L-767 756Z"/><path d="M720 560L-780 560L-767 364Z"/><path d="M720 560L-729 172L-666 -14Z"/><path d="M720 560L-579 -190L-470 -353Z"/><path d="M720 560L-341 -501L-193 -630Z"/><path d="M720 560L-30 -739L146 -826Z"/><path d="M720 560L332 -889L524 -927Z"/><path d="M720 560L720 -940L916 -927Z"/><path d="M720 560L1108 -889L1294 -826Z"/><path d="M720 560L1470 -739L1633 -630Z"/><path d="M720 560L1781 -501L1910 -353Z"/><path d="M720 560L2019 -190L2106 -14Z"/><path d="M720 560L2169 172L2207 364Z"/></g><g transform="translate(0 -40)"><circle cx="90" cy="1000" r="250" fill="#f94a20"/><circle cx="90" cy="1000" r="208" fill="#febfd6"/><circle cx="90" cy="1000" r="167" fill="#8ec5fe"/><circle cx="90" cy="1000" r="125" fill="#fcf0f4"/><circle cx="90" cy="1000" r="83" fill="#f94a20"/><circle cx="90" cy="1000" r="42" fill="#281a1b"/><circle cx="1350" cy="1000" r="300" fill="#8ec5fe"/><circle cx="1350" cy="1000" r="250" fill="#fcf0f4"/><circle cx="1350" cy="1000" r="200" fill="#f94a20"/><circle cx="1350" cy="1000" r="150" fill="#febfd6"/><circle cx="1350" cy="1000" r="100" fill="#8ec5fe"/><circle cx="1350" cy="1000" r="50" fill="#281a1b"/><circle cx="420" cy="1000" r="300" fill="#febfd6"/><circle cx="420" cy="1000" r="250" fill="#f94a20"/><circle cx="420" cy="1000" r="200" fill="#fcf0f4"/><circle cx="420" cy="1000" r="150" fill="#8ec5fe"/><circle cx="420" cy="1000" r="100" fill="#febfd6"/><circle cx="420" cy="1000" r="50" fill="#f94a20"/><circle cx="1080" cy="1000" r="270" fill="#deca8d"/><circle cx="1080" cy="1000" r="225" fill="#f94a20"/><circle cx="1080" cy="1000" r="180" fill="#febfd6"/><circle cx="1080" cy="1000" r="135" fill="#fcf0f4"/><circle cx="1080" cy="1000" r="90" fill="#deca8d"/><circle cx="1080" cy="1000" r="45" fill="#281a1b"/><circle cx="-40" cy="1000" r="190" fill="#8ec5fe"/><circle cx="-40" cy="1000" r="142" fill="#febfd6"/><circle cx="-40" cy="1000" r="95" fill="#f94a20"/><circle cx="-40" cy="1000" r="48" fill="#281a1b"/><circle cx="720" cy="1000" r="330" fill="#f94a20"/><circle cx="720" cy="1000" r="283" fill="#fcf0f4"/><circle cx="720" cy="1000" r="236" fill="#8ec5fe"/><circle cx="720" cy="1000" r="189" fill="#febfd6"/><circle cx="720" cy="1000" r="141" fill="#f94a20"/><circle cx="720" cy="1000" r="94" fill="#fcf0f4"/><circle cx="720" cy="1000" r="47" fill="#281a1b"/><circle cx="250" cy="1000" r="170" fill="#deca8d"/><circle cx="250" cy="1000" r="128" fill="#fcf0f4"/><circle cx="250" cy="1000" r="85" fill="#f94a20"/><circle cx="250" cy="1000" r="42" fill="#febfd6"/><circle cx="1230" cy="1000" r="170" fill="#febfd6"/><circle cx="1230" cy="1000" r="128" fill="#281a1b"/><circle cx="1230" cy="1000" r="85" fill="#8ec5fe"/><circle cx="1230" cy="1000" r="42" fill="#fcf0f4"/><circle cx="930" cy="1000" r="160" fill="#8ec5fe"/><circle cx="930" cy="1000" r="120" fill="#f94a20"/><circle cx="930" cy="1000" r="80" fill="#fcf0f4"/><circle cx="930" cy="1000" r="40" fill="#febfd6"/></g><g transform="translate(560 420) rotate(6)"><g class="mug"><path d="M330 90h70a95 95 0 0 1 0 190h-80" fill="none" stroke="#281a1b" stroke-width="86"/><path d="M330 90h70a95 95 0 0 1 0 190h-80" fill="none" stroke="#f94a20" stroke-width="58"/><path d="M0 0H360L330 372Q326 410 290 410H70Q34 410 30 372Z" fill="#f94a20" stroke="#281a1b" stroke-width="14"/><clipPath id="m"><path d="M7 7H353L324 370Q320 403 290 403H70Q40 403 37 370Z"/></clipPath><g clip-path="url(#m)"><g transform="translate(-60 150)" fill="#281a1b"><rect width="560" height="132" fill="#fcf0f4"/><rect x="0" y="44" width="44" height="44"/><rect x="44" y="0" width="44" height="44"/><rect x="44" y="88" width="44" height="44"/><rect x="88" y="44" width="44" height="44"/><rect x="132" y="0" width="44" height="44"/><rect x="132" y="88" width="44" height="44"/><rect x="176" y="44" width="44" height="44"/><rect x="220" y="0" width="44" height="44"/><rect x="220" y="88" width="44" height="44"/><rect x="264" y="44" width="44" height="44"/><rect x="308" y="0" width="44" height="44"/><rect x="308" y="88" width="44" height="44"/><rect x="352" y="44" width="44" height="44"/><rect x="396" y="0" width="44" height="44"/><rect x="396" y="88" width="44" height="44"/><rect x="440" y="44" width="44" height="44"/><rect x="484" y="0" width="44" height="44"/><rect x="484" y="88" width="44" height="44"/></g><path d="M46 0L80 410" stroke="#fff" stroke-width="22" opacity=".35"/></g><ellipse cx="180" cy="4" rx="180" ry="46" fill="#fcf0f4" stroke="#281a1b" stroke-width="14"/><ellipse cx="180" cy="8" rx="148" ry="31" fill="#6b2a14"/><path d="M80 4q50 -20 100 -4" stroke="#febfd6" stroke-width="7" fill="none" stroke-linecap="round"/><g fill="none" stroke="#281a1b" stroke-width="34" stroke-linecap="round"><path d="M100 -62q-44 -40 0 -84t0 -84"/><path d="M182 -76q-44 -44 0 -92t0 -92"/><path d="M264 -62q-44 -40 0 -84t0 -84"/></g><g fill="none" stroke="#fcf0f4" stroke-width="14" stroke-linecap="round"><path d="M100 -62q-44 -40 0 -84t0 -84"/><path d="M182 -76q-44 -44 0 -92t0 -92"/><path d="M264 -62q-44 -40 0 -84t0 -84"/></g></g></g></svg>
+  <h1>One coffee <b>a month!</b></h1>
+  <div class="name">Nine Hills</div>
+  <div class="pitch">We buy one small lot, roast it on the first Monday and post it the same day.<br><a class="go" href="#start">Start with January</a></div>
+  <svg class="stick" viewBox="-110 -110 220 220" aria-label="$22 a month"><path d="M88.0 0.0A19.6 19.6 0 0 1 79.3 38.2A19.6 19.6 0 0 1 54.9 68.8A19.6 19.6 0 0 1 19.6 85.8A19.6 19.6 0 0 1 -19.6 85.8A19.6 19.6 0 0 1 -54.9 68.8A19.6 19.6 0 0 1 -79.3 38.2A19.6 19.6 0 0 1 -88.0 0.0A19.6 19.6 0 0 1 -79.3 -38.2A19.6 19.6 0 0 1 -54.9 -68.8A19.6 19.6 0 0 1 -19.6 -85.8A19.6 19.6 0 0 1 19.6 -85.8A19.6 19.6 0 0 1 54.9 -68.8A19.6 19.6 0 0 1 79.3 -38.2A19.6 19.6 0 0 1 88.0 0.0Z" fill="#deca8d" stroke="#281a1b" stroke-width="5" stroke-linejoin="round"/><text text-anchor="middle" y="16" font-family="Shrik" font-size="74" fill="#281a1b">$22</text><text text-anchor="middle" y="46" font-family="Archivo" font-weight="800" font-size="19" fill="#281a1b">a month</text></svg>
+</header>
+<section class="lot">
+  <div><h2>Nyeri, Kenya!</h2><p>January’s lot. Washed, bright, and gone when it’s gone.</p></div>
+  <div class="taste"><span>Blackcurrant</span><span>Pink grapefruit</span><span>Brown sugar</span></div>
+</section>
+<section class="when">
+  <div><b>Monday</b>We roast.</div>
+  <div><b>Monday night</b>We post.</div>
+  <div><b>Ten days on</b>It’s at its best. Drink up.</div>
+</section>
+<section class="price" id="start">
+  <h2>$22</h2>
+  <p>A month, for 340 g. Skip a month or stop whenever you like.</p>
+  <a class="go" href="#start">Start with January</a>
+</section>
+<footer>Nine Hills is a made-up roaster. This page was built from the TASTE.md in this folder.</footer>
+</html>
