@@ -54,9 +54,35 @@ export function truth(D, L, E, who, n = 1200) {
     return s / n;
   });
 }
+// The same person with every button in reach: "neither" when both pictures leave them cold, treasure and never-again at the extremes
+export function presser(D, L, E, who, { cold = 0.3, hot = 0.96, hate = 0.03 } = {}) {
+  const cut = E.by.map((l) => {
+      const v = l.map(who.u).sort((a, b) => a - b),
+        q = (f) => v[(f * (v.length - 1)) | 0];
+      return [q(cold), q(hot), q(hate)];
+    }),
+    love = [],
+    ban = [];
+  return {
+    ...who,
+    love,
+    ban,
+    pick: (q) => {
+      const [c, h, n] = cut[L.g[q.a]],
+        r = who.pick(q);
+      for (const i of [q.a, q.b]) {
+        if (who.u(i) > h && !love.includes(i)) love.push(i);
+        if (who.u(i) < n && !ban.includes(i)) ban.push(i);
+      }
+      return who.u(q.a) < c && who.u(q.b) < c ? { ...r, c: T.NEITHER } : r;
+    },
+  };
+}
 export async function quick(D, run, who, deck = 0) {
   const q = D.quick.decks[deck],
     r = q.pairs.map(([a, b]) => who.pick({ k: "l", a, b })),
-    bets = await run("bets", { hist: r, pool: q.pool, n: 6 });
+    extra = q.pool.slice(6).map(([a, b]) => ({ k: "l", a, b }));
+  while (T.learn(r).length < 16 && extra.length) r.push(who.pick(extra.pop())); // the page also asks a few more
+  const bets = await run("bets", { hist: r, love: who.love, ban: who.ban, pool: q.pool, n: 6 });
   return { hist: [...r, ...bets.map(who.pick)], plan: [...q.pairs.map(([a, b]) => ({ k: "l", a, b })), ...bets] };
 }

@@ -18,9 +18,10 @@ const A = process.argv.slice(2),
         "discover",
         "map",
         "museum",
+        "rooms",
         "studio",
         "credits",
-        "self",
+        "guess",
         "done",
       ],
   tag = `${lang}${mobile ? "-m" : ""}${dark ? "-d" : ""}`;
@@ -66,6 +67,10 @@ export async function simulate(rounds, seed = 5) {
   return {
     prof: {
       startedAt: 1,
+      love: [...new Set(hist.filter((r) => r.c < 2).map((r) => (r.c ? r.b : r.a)))]
+        .sort((a, b) => u(b) - u(a))
+        .slice(0, 14),
+      ban: [...new Set(hist.flatMap((r) => [r.a, r.b]))].sort((a, b) => u(a) - u(b)).slice(0, 5),
       guess: { fams: [0], n: 30 },
       words: [0, 1, 22],
       never: [29, 36],
@@ -87,7 +92,7 @@ if (process.argv[1].endsWith("pages.js")) {
     await p.evaluate((k) => {
       location.hash = k;
     }, k);
-    await p.waitForTimeout(k === "museum" ? 2600 : 700);
+    await p.waitForTimeout(k === "rooms" ? 2600 : 900);
     await p
       .waitForFunction(() => !document.querySelector("#boot"), { timeout: 40000 })
       .catch(() => ok(false, k + " never finished loading"));
@@ -106,7 +111,7 @@ if (process.argv[1].endsWith("pages.js")) {
       return l === "en" ? (t.match(/[\u4e00-\u9fff]{2,}/g) || []).slice(0, 6) : [];
     }, lang);
     if (other.length) console.log("     Chinese text on the English page:", other.join(" | "));
-    await shot(p, `p-${k}-${tag}`, !["map", "museum"].includes(k));
+    await shot(p, `p-${k}-${tag}`, !["map", "rooms"].includes(k));
   }
   ok(!errors.length, tag + " no errors " + [...new Set(errors)].slice(0, 6).join("\n"));
   await close();

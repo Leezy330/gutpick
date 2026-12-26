@@ -34,8 +34,9 @@ These are the scripts as they were used, tidied and translated. They read and wr
 | 4 | `pool.py`, `07_faces.py` | Merge all sources. Leave out pictures with a recognisable face. |
 | 5 | `08_embed.py`, `09_styles.py` | Vectors and style labels. A label is only given when two methods agree; the rest stay unlabelled. |
 | 6 | `09b_trim.py`, `features.py`, `10_features.py` | Fewer museum pieces, doubtful labels withdrawn. Then the numbers the engine sees: named scales, mood words, crowd appeal, components, colours |
-| 7 | `11_build.py`, `srgb.py` | Pictures, credits, map and quick decks for the site. Everything ends up as plain sRGB, without embedded colour profiles. |
+| 7 | `11_build.py`, `srgb.py` | Pictures, credits and quick decks for the site (its first, rectangular map was replaced in step 9). Everything ends up as plain sRGB, without embedded colour profiles. |
 | 8 | `12_judge.py` | The model behind "judge any picture" |
+| 9 | `13_map.py` | The island: one region per domain, alike next to alike. Also marks pictures that were taken out since. |
 
 `tax.py`, `styles.py` and `names.py` hold the domains, the styles and their names in both languages.
 

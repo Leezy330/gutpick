@@ -21,7 +21,6 @@ import {
   strand,
   paintStrand,
   thumb,
-  works,
   wonIds,
   page,
   sec,
@@ -37,7 +36,13 @@ import {
   and,
   catName,
   G,
+  taste,
+  feel,
+  mark,
+  loved,
+  here,
 } from "./base.js";
+import { acts, LOVE, BAN, wall, works } from "./look.js";
 import {
   DECK,
   encode,
@@ -45,6 +50,8 @@ import {
   quickSet,
   myCode,
   topFams,
+  bestFit,
+  famOf,
   typeOf,
   card,
   sharePost,
@@ -54,7 +61,9 @@ import {
 } from "./share.js";
 
 const SIZE = 40,
-  BETS = 6;
+  BETS = 6,
+  NEED = 16, // picks the engine needs before it can say anything
+  EXTRA = 14; // at most this many more pairs for someone who keeps saying "neither"
 let quick = null,
   cur = null,
   A = null;
@@ -62,18 +71,49 @@ const getQuick = async () => (quick ||= await (await fetch(new URL("../data/quic
 export const friend = { code: null }; // set while you are answering someone's challenge
 
 /* ---------- the arena: two images, one decision ---------- */
+const NEITHER = T.NEITHER,
+  GRACE = 1100; // after treasuring or banning one picture there is a moment to say something about the other
 function arena(o) {
-  // o: {plan, rows, slots, ask(i), pick(q,c,t), undo, tie, exit, intro, more}
+  // o: {plan, rows, slots(), ask(i), pick(q,c,t,was), undo, marks, exit, intro, more}
   const my = view.token,
-    st = { lock: true, shown: 0, hold: 0 },
-    choose = (c) => pick(c);
-  const pic = (k) =>
-    h("button", {
-      "aria-label": k
-        ? _("Pick the right or lower one", "选右边或下面这件")
-        : _("Pick the left or upper one", "选左边或上面这件"),
-      onclick: () => choose(k),
-    });
+    st = { lock: true, shown: 0, hold: 0, p: null },
+    side = (k) => (k ? "b" : "a");
+  const pic = (k) => {
+    let timer,
+      held = false;
+    const stop = () => clearTimeout(timer);
+    return h(
+      "div",
+      { class: "side" },
+      h(
+        "div",
+        { class: "frame" },
+        h("button", {
+          class: "pic",
+          "aria-label": k
+            ? _("Pick the right or lower one", "选右边或下面这件")
+            : _("Pick the left or upper one", "选左边或上面这件"),
+          onclick: (e) => {
+            if (held) return (held = false);
+            answer(k);
+          },
+          onpointerdown: (e) => {
+            held = false;
+            if (!o.marks || e.button) return;
+            const { clientX: X, clientY: Y } = e;
+            timer = setTimeout(() => {
+              held = true;
+              bubble(k, X, Y);
+            }, 460);
+          },
+          onpointerup: stop,
+          onpointercancel: stop,
+          onpointerleave: stop,
+          oncontextmenu: (e) => o.marks && e.preventDefault(),
+        }),
+      ),
+    );
+  };
   const pair = h("div", { id: "pair", class: "wait" }, pic(0), pic(1)),
     q0 = h("div", { id: "ask" }),
     bar = h("canvas", { id: "ticks", role: "img" }),
@@ -84,7 +124,7 @@ function arena(o) {
         {
           id: "undo",
           onclick: () => {
-            if (o.rows.length) {
+            if (o.rows.length && !st.p) {
               o.undo();
               show();
             }
@@ -102,21 +142,59 @@ function arena(o) {
     h(
       "div",
       { id: "foot" },
-      h("div", {}, un),
+      h("div", {}, un, o.exit && h("button", { onclick: o.exit }, _("Leave", "退出"))),
       bar,
       h(
         "div",
         {},
-        o.tie && h("button", { onclick: () => choose(2) }, _("Can't decide", "难分高下"), h("kbd", {}, "↓")),
-        o.exit && h("button", { onclick: o.exit }, _("Leave", "退出")),
+        o.marks &&
+          h("button", { id: "neither", onclick: () => answer(NEITHER) }, _("Neither", "都不喜欢"), h("kbd", {}, "↓")),
       ),
     ),
   );
+  // hold a picture: the same two choices, right under your finger
+  function bubble(k, X, Y) {
+    if (st.lock && !st.p) return;
+    $("#msg").hidden = true;
+    const shut = () => {
+        b.remove();
+        removeEventListener("pointerdown", away, true);
+      },
+      away = (e) => {
+        if (!b.contains(e.target)) shut();
+      },
+      b = h(
+        "div",
+        { class: "bubble", role: "menu" },
+        [
+          [1, LOVE(), _("goes into your museum", "收进你的美术馆")],
+          [-1, BAN(), _("this one won't come back", "以后都不出现")],
+        ].map(([v, t, d]) =>
+          h(
+            "button",
+            {
+              role: "menuitem",
+              onclick: () => {
+                shut();
+                say2(k, v);
+              },
+            },
+            h("b", {}, t),
+            h("span", {}, d),
+          ),
+        ),
+      );
+    root.append(b);
+    const w = b.offsetWidth,
+      H = b.offsetHeight;
+    b.style.left = Math.max(10, Math.min(innerWidth - w - 10, X - w / 2)) + "px";
+    b.style.top = Math.max(10, Math.min(innerHeight - H - 10, Y - H - 14)) + "px";
+    navigator.vibrate?.(12);
+    setTimeout(() => addEventListener("pointerdown", away, true), 0);
+  }
   const ticks = () => {
-    bar.setAttribute(
-      "aria-label",
-      _(`Pair ${o.rows.length + 1} of ${o.slots}`, `第 ${o.rows.length + 1} 组，共 ${o.slots} 组`),
-    );
+    const n = o.slots();
+    bar.setAttribute("aria-label", _(`Pair ${o.rows.length + 1} of ${n}`, `第 ${o.rows.length + 1} 组，共 ${n} 组`));
     const d = Math.min(2, devicePixelRatio || 1),
       w = bar.clientWidth,
       H = bar.clientHeight,
@@ -128,19 +206,12 @@ function arena(o) {
     x.fillRect(0, 0, w, H);
     loadLib()
       .then(() => {
-        if (bar.isConnected)
-          paintStrand(
-            x,
-            w,
-            H,
-            o.rows.map((r) => (r.c > 1 ? { ...r, c: 0 } : r)),
-            { slots: o.slots, gap: 1 },
-          );
+        if (bar.isConnected) paintStrand(x, w, H, o.rows, { slots: n, gap: 1 });
       })
       .catch(() => {});
   };
   const fit = () => {
-    const c = [...pair.querySelectorAll("img")];
+    const c = [...pair.querySelectorAll(".pic img")];
     if (c.length < 2) return;
     const b = pair.children[0].getBoundingClientRect(),
       s = c.map((e) => {
@@ -157,6 +228,7 @@ function arena(o) {
   async function show() {
     const i = o.rows.length;
     st.lock = true;
+    st.p = null;
     clearTimeout(st.hold);
     const run = (st.run = {});
     if (i >= o.plan.length) {
@@ -165,6 +237,10 @@ function arena(o) {
       if (!more) return;
     }
     const q = o.plan[i];
+    if (feel(q.a) < 0 || feel(q.b) < 0) {
+      o.pick(q, 3, 0); // banned since this round was planned
+      return show();
+    }
     pair.className = "wait";
     ticks();
     if (un) un.disabled = !i;
@@ -192,10 +268,14 @@ function arena(o) {
     }
     st.fail = 0;
     ok.forEach((im, k) => {
-      const e = im.cloneNode();
+      const e = im.cloneNode(),
+        f = pair.children[k].firstChild;
       e.alt = _(`Option ${k + 1}`, `选项 ${k + 1}`);
       e.draggable = false;
-      pair.children[k].replaceChildren(e);
+      f.firstChild.replaceChildren(e);
+      f.querySelector(".acts")?.remove();
+      if (o.marks) f.append(acts(q[side(k)], null, (v) => say2(k, v)));
+      delete pair.children[k].dataset.feel;
     });
     fit();
     pair.className = "in" + (slow ? " hold" : "");
@@ -211,21 +291,58 @@ function arena(o) {
       load(nx.b).catch(() => {});
     }
   }
-  function pick(c) {
-    if (st.lock || (c === 2 && !o.tie)) return;
+  const time = () => Math.round(performance.now() - st.shown);
+  function settle(ms) {
+    const p = st.p,
+      q = o.plan[o.rows.length];
     st.lock = true;
-    o.pick(o.plan[o.rows.length], c, Math.round(performance.now() - st.shown));
-    pair.className = "lrn"[c];
-    ticks();
-    setTimeout(() => {
-      if (view.token === my) show();
-    }, 240);
+    pair.className = { 0: "l", 1: "r" }[p.c] || "n";
+    clearTimeout(st.end);
+    st.end = setTimeout(() => {
+      if (view.token !== my) return;
+      o.pick(q, p.c, p.t, p.was);
+      ticks();
+      show();
+    }, ms);
+  }
+  // choose a picture, or neither of them
+  function answer(c) {
+    if (st.p?.was.length) return c === NEITHER || settle(0); // already answered by a treasure or a ban: go on
+    if (st.lock || st.p || (c === NEITHER && !o.marks)) return;
+    st.p = { c, t: time(), was: [] };
+    settle(230);
+  }
+  // treasure (1) or never again (-1). It answers the question too: a treasured picture wins, a banned one loses, two bans are "neither"
+  function say2(k, v) {
+    if (!o.marks || (st.lock && !st.p)) return;
+    const q = o.plan[o.rows.length],
+      i = q[side(k)],
+      p = (st.p ||= { c: null, t: time(), was: [] }),
+      was = mark(i, feel(i) === v ? 0 : v);
+    if (!p.was.some((x) => x[0] === i)) p.was.push([i, was]);
+    [0, 1].forEach((k) => {
+      pair.children[k].dataset.feel = feel(q[side(k)]);
+      pair.children[k].querySelector(".acts")?.paint();
+    });
+    const a = feel(q.a),
+      b = feel(q.b);
+    if (a !== b) p.c = a > b ? 0 : 1;
+    else if (a < 0) p.c = NEITHER;
+    else if (!a) {
+      // taken back: ask again
+      clearTimeout(st.end);
+      st.p = null;
+      st.lock = false;
+      pair.className = "in";
+      return;
+    }
+    settle(GRACE);
   }
   arena.keys = (e) => {
     const f = {
-      ArrowLeft: () => choose(0),
-      ArrowRight: () => choose(1),
-      ArrowDown: () => choose(2),
+      ArrowLeft: () => (e.shiftKey ? say2(0, 1) : answer(0)),
+      ArrowRight: () => (e.shiftKey ? say2(1, 1) : answer(1)),
+      ArrowDown: () => answer(NEITHER),
       z: () => un?.click(),
       Z: () => un?.click(),
       Escape: () => o.exit?.(),
@@ -251,12 +368,15 @@ addEventListener("keydown", (e) => {
   )
     arena.keys?.(e);
 });
-const record = (s) => (q, c, t) => {
-  s.rows.push({ k: q.k, a: q.a, b: q.b, c, p: q.p ?? null, t, s: Date.now() });
+const record = (s) => (q, c, t, was) => {
+  s.rows.push({ k: q.k, a: q.a, b: q.b, c, p: q.p ?? null, t, s: Date.now(), ...(was?.length ? { m: was } : {}) });
   save();
 };
 const undo = (s) => () => {
-  s.rows.pop();
+  let r;
+  do r = s.rows.pop();
+  while (r?.c === 3 && s.rows.length); // pairs that were skipped for you don't count as a step
+  for (const [i, v] of r?.m || []) mark(i, v);
   save();
 };
 const newSet = (x) => {
@@ -292,20 +412,21 @@ export async function viewQuick(first) {
     cur = { q: d, plan: Q.decks[d].pairs.map(([a, b]) => ({ k: "l", a, b })), rows: [] };
   }
   const s = cur,
-    fresh = !me.sets.includes(s);
+    fresh = !me.sets.includes(s),
+    betting = () => s.plan.some((q) => q.k === "b");
   ask("warm").catch(() => {});
   const intro =
     first && fresh
       ? h(
           "div",
           { class: "hello" },
-          h("h1", {}, _("You don't like what you think you like.", "你喜欢的，和你以为的不一样。")),
+          h("h1", {}, _("Which one pulls you?", "哪张更吸引你？")),
           h(
             "p",
             {},
             _(
-              "Pick the one that pulls you. 30 pairs, about a minute, no names, brands or prices. Then see your real taste, and hand it to your AI.",
-              "哪张更吸引你，就点哪张。30 组，约一分钟，看不到作者、品牌和价格。选完就能看到你真正的审美，还能交给你的 AI。",
+              "Tap it. 30 pairs, about a minute, and you'll see a portrait of your taste.",
+              "点它就行。30 组图，约一分钟，选完就能看到你的审美画像。",
             ),
           ),
         )
@@ -315,8 +436,9 @@ export async function viewQuick(first) {
     arena({
       plan: s.plan,
       rows: s.rows,
-      slots: DECK + BETS,
+      slots: () => Math.max(DECK + BETS, s.plan.length + (betting() ? 0 : BETS)),
       intro,
+      marks: true,
       ask: (i) =>
         i === 0
           ? f
@@ -327,10 +449,15 @@ export async function viewQuick(first) {
             : fresh && first
               ? ""
               : _("Which one pulls you? Don't think.", "哪张更吸引你？别多想。")
-          : i === DECK
-            ? _("I've written down which one you'll pick for these last six.", "最后六组，我已经押好你会选哪张。")
-            : "",
-      pick: (q, c, t) => {
+          : i < 3 && !friend.code && !loved().length
+            ? _(
+                "Love one? The heart keeps it in your museum. Can't stand one? The circle makes it vanish for good.",
+                "特别喜欢，点爱心收进美术馆；特别讨厌，点圆圈，它就再也不出现。",
+              )
+            : s.plan[i].k === "b" && s.plan[i - 1].k !== "b"
+              ? _("I've written down which one you'll pick for these last six.", "最后六组，我已经押好你会选哪张。")
+              : "",
+      pick: (q, c, t, was) => {
         if (!me.sets.includes(s)) {
           s.n = (me.sets.at(-1)?.n || 0) + 1;
           s.day = day();
@@ -338,18 +465,25 @@ export async function viewQuick(first) {
           me.sets.push(s);
           me.prof.startedAt ||= Date.now();
         }
-        record(s)(q, c, t);
+        record(s)(q, c, t, was);
       },
       undo: undo(s),
-      tie: false,
       exit: first ? null : () => go("today"),
       more: async () => {
-        if (s.plan.length > DECK || s.rows.length >= DECK + BETS) return (finishQuick(s), false);
+        if (betting()) return (finishQuick(s), false);
+        // Many "neither"s leave too few picks to read. Ask a few more before betting
+        const n = s.plan.length - DECK,
+          spare = n < EXTRA && Q.decks[s.q].pool.slice(BETS)[n];
+        if (learnt() < NEED && spare) {
+          s.plan.push({ k: "l", a: spare[0], b: spare[1] });
+          return true;
+        }
         try {
           const b = await Promise.race([
-            ask("bets", { hist: hist(), pool: Q.decks[s.q].pool, n: BETS }),
+            ask("bets", taste({ pool: Q.decks[s.q].pool, n: BETS })),
             new Promise((ok, no) => setTimeout(no, 15000)),
           ]);
+          if (!b.length) return (finishQuick(s), false);
           s.plan.push(...b);
           save();
           return true;
@@ -363,73 +497,87 @@ export async function viewQuick(first) {
 function finishQuick(s) {
   s.done = true;
   save();
-  if (me.prof.guess || me.sets.filter((x) => x.done).length > 1) go(friend.code ? "m=" + friend.code : "result");
-  else go("guess");
+  go(friend.code ? "m=" + friend.code : "result");
 }
 
-/* before the reveal: what do you think you like? */
-export function viewGuess() {
-  if (!quickSet()) return go("today");
-  const pick = [],
-    next = btn(_("Show me what I picked", "看看我选了什么"), () => {
-      me.prof.guess = { fams: pick.slice(), at: Date.now(), n: made().length };
-      save();
-      go(friend.code ? "m=" + friend.code : "result");
-    });
-  next.disabled = true;
-  page(
-    sec(
-      h("h1", {}, _("Before you see it: which one is you?", "先别看结果：你觉得自己是哪种？")),
-      h(
-        "p",
-        {},
-        _(
-          "Choose the style you'd say you like. Up to two, the strongest first.",
-          "选你会说自己喜欢的风格。最多两个，最像的先点。",
-        ),
-      ),
-      h(
-        "div",
-        { class: "cloud full" },
-        W.families.map((f, j) =>
-          h(
-            "button",
-            {
-              "aria-pressed": "false",
-              onclick: (e) => {
-                const i = pick.indexOf(j);
-                if (i >= 0) pick.splice(i, 1);
-                else if (pick.length < 2) pick.push(j);
-                else return say(_("Two at most. Tap one again to drop it.", "最多两个，再点一下可以取消。"));
-                e.currentTarget.setAttribute("aria-pressed", String(pick.includes(j)));
-                next.disabled = !pick.length;
-              },
-            },
-            nm(f),
-          ),
-        ),
-      ),
-      h(
-        "div",
-        { class: "row" },
-        next,
-        h(
-          "button",
-          {
-            onclick: () => {
-              me.prof.guess = { fams: [], at: Date.now(), n: made().length };
-              save();
-              go(friend.code ? "m=" + friend.code : "result");
-            },
-          },
-          _("I honestly don't know", "真说不上来"),
-        ),
-      ),
+/* ---------- your own answer: point at the pictures that are you ---------- */
+export const tileOf = (j, on, pressed) =>
+  h(
+    "button",
+    { class: "fam4", "aria-pressed": String(!!pressed), onclick: on },
+    h(
+      "span",
+      {},
+      W.families[j].pics.map((i) => thumb(i, "")),
     ),
+    h("b", {}, nm(W.families[j])),
   );
+export async function viewGuess() {
+  if (!me.sets.length) return go("today");
+  const my = view.token;
+  await loadLib();
+  if (my !== view.token) return;
+  const g = { yes: me.prof.guess?.fams?.slice() || [], no: me.prof.guess?.no?.slice() || [] },
+    step = (k) => {
+      const list = k ? g.no : g.yes,
+        max = k ? 1 : 2,
+        next = btn(k ? _("Compare with my picks", "和我选的对照") : _("Next", "下一步"), () => (k ? done() : step(1)));
+      next.disabled = !k && !list.length;
+      page(
+        sec(
+          h(
+            "h1",
+            {},
+            k ? _("And which is never you?", "哪一种绝不是你？") : _("Which of these is you?", "哪一种最像你？"),
+          ),
+          h(
+            "p",
+            {},
+            k
+              ? _("One at most. Skip it if nothing puts you off.", "最多一个，没有就直接对照。")
+              : _("Go by the pictures. Up to two, the strongest first.", "看图选，最多两个，最像的先点。"),
+          ),
+          h(
+            "div",
+            { class: "fams full" },
+            W.families.map((f, j) =>
+              k && g.yes.includes(j)
+                ? null
+                : tileOf(
+                    j,
+                    (e) => {
+                      const i = list.indexOf(j);
+                      if (i >= 0) list.splice(i, 1);
+                      else if (list.length < max) list.push(j);
+                      else if (max === 1) {
+                        list[0] = j;
+                        document.querySelectorAll(".fam4").forEach((x) => x.setAttribute("aria-pressed", "false"));
+                      } else return say(_("Two at most. Tap one again to drop it.", "最多两个，再点一下可以取消。"));
+                      e.currentTarget.setAttribute("aria-pressed", String(list.includes(j)));
+                      next.disabled = !k && !list.length;
+                    },
+                    list.includes(j),
+                  ),
+            ),
+          ),
+          h("div", { class: "row bar" }, next),
+        ),
+      );
+      scrollTo(0, 0);
+    },
+    done = () => {
+      g.no = g.no.filter((j) => !g.yes.includes(j));
+      me.prof.guess = { fams: g.yes, no: g.no, at: Date.now(), n: made().length };
+      save();
+      go("result");
+    };
+  step(0);
 }
 
-/* ---------- the result ---------- */
+/* ---------- the result: a portrait in pictures ---------- */
+const kept = (rows) => here([...new Set(rows.filter((r) => r.c < 2).map((r) => (r.c ? r.b : r.a)))]),
+  left = (rows) =>
+    here([...new Set(rows.flatMap((r) => (r.c < 2 ? [r.c ? r.a : r.b] : r.c === NEITHER ? [r.a, r.b] : [])))]);
 export async function viewResult() {
   const s = quickSet();
   if (!s) return go("today");
@@ -438,26 +586,48 @@ export async function viewResult() {
   await loadLib();
   A = await read().catch(() => null);
   if (my !== view.token) return;
-  if (!A)
+  const rows = hist();
+  if (!A) {
+    const no = rows.filter((r) => r.c === NEITHER).length;
     return page(
       sec(
-        h("h1", {}, _("Not enough picks to read yet", "选择还不够，读不出来")),
-        btn(_("Pick some more", "再选几组"), "#choose"),
+        h("h1", {}, _("You turned most of them down", "大部分你都没看上")),
+        h(
+          "p",
+          {},
+          _(
+            `You said "neither" to ${no} pairs. That tells me what to avoid, but not yet what you like. One more round, with other pictures.`,
+            `有 ${no} 组你都不喜欢。这能说明你躲开什么，还看不出你喜欢什么。再看一轮别的图。`,
+          ),
+        ),
+        btn(_("Show me others", "换一批图"), "#choose"),
       ),
     );
+  }
   const D = made(),
     n = D.length,
     F = topFams(A.fams.map((f) => f?.p)),
     ty = typeOf(A.fams.map((f) => f?.p)),
     said = me.prof.guess?.fams || [],
+    never = me.prof.guess?.no?.[0],
     name = (j) => nm(W.families[j]),
     bets = s.rows.filter(T.isBet),
     hit = bets.filter((r) => r.p > 0.5 === (r.c === 0)).length,
     k = A.crowdRaw,
-    cv = h("canvas", { role: "img", "aria-label": _("Your picks as a strand of colour", "你的选择连成的色带") });
-  const same = said.includes(ty.top),
+    same = said.includes(ty.top),
     rank = said.length ? F.findIndex((x) => x.j === said[0]) + 1 : 0,
-    box = h("div");
+    first = me.sets.filter((x) => x.done).length < 2,
+    box = h("div"),
+    mean = (l) => l.slice().sort((a, b) => A.mean[b] - A.mean[a]),
+    all = kept(rows),
+    mine = [...new Set([...here(loved()), ...all])],
+    show = bestFit(A, mine),
+    off = left(rows).sort((a, b) => A.mean[a] - A.mean[b]);
+  // pictures of one family: what you kept of it, and if that is thin, the ones that stand for it
+  const some = (j, l, m) => {
+    const own = l.filter((i) => famOf(i) === j).slice(0, m);
+    return own.length >= 3 ? own : [...own, ...W.families[j].pics.filter((i) => !own.includes(i))].slice(0, 4);
+  };
   const bar = (x) =>
     h(
       "div",
@@ -467,35 +637,58 @@ export async function viewResult() {
       h("b", {}, pct(x.p)),
     );
   page(
-    h("div", { class: "sw short" }, cv),
     h(
       "section",
-      { class: "w st" },
+      { class: "portrait" },
       h(
-        "h1",
-        {},
-        !said.length
-          ? _(`Your gut picks ${name(ty.top)}`, `你的直觉选的是${name(ty.top)}`)
-          : same
-            ? _(`You said ${name(ty.top)}, and your gut agrees`, `你说自己是${name(ty.top)}，直觉也这么说`)
-            : _(
-                `You said ${name(said[0])}. You picked ${name(ty.top)}.`,
-                `你说自己喜欢${name(said[0])}，手却选了${name(ty.top)}`,
-              ),
+        "div",
+        { class: "w" },
+        h(
+          "h1",
+          {},
+          !said.length
+            ? _(`Your eye goes to ${name(ty.top)}`, `你的眼睛，偏爱${name(ty.top)}`)
+            : same
+              ? _(`You said ${name(ty.top)}, and your eye agrees`, `你说自己是${name(ty.top)}，眼睛也这么说`)
+              : _(
+                  `You said ${name(said[0])}. You picked ${name(ty.top)}.`,
+                  `你说自己喜欢${name(said[0])}，手却选了${name(ty.top)}`,
+                ),
+        ),
+        h(
+          "p",
+          { class: "lead" },
+          h("b", {}, ty.name + _(". ", "。")),
+          ty.line,
+          ty.second != null ? _(` With a streak of ${name(ty.second)}.`, `还带一点${name(ty.second)}。`) : "",
+        ),
       ),
+      wall(show.slice(0, 26), "bleed"),
+    ),
+    next(first, said.length, ty.top),
+    sec(
+      h("h2", {}, _("What pulls you, what you walk past", "你会走近的，你会绕开的")),
       h(
-        "p",
-        { class: "lead" },
-        h("b", {}, ty.name + _(". ", "。")),
-        ty.line,
-        ty.second != null ? _(` With a streak of ${name(ty.second)}.`, `还带一点${name(ty.second)}。`) : "",
+        "div",
+        { class: "three full" },
+        [
+          [_("Most of all", "最喜欢"), F[0].j, mean(all)],
+          [_("Then", "其次"), F[1].j, mean(all)],
+          [_("You walk past", "你会绕开"), F.at(-1).j, off],
+        ].map(([t, j, l], q) =>
+          h(
+            "div",
+            { class: "st" + (q > 1 ? " past" : "") },
+            h("h3", {}, name(j), h("em", {}, t)),
+            wall(some(j, l, 6), "small"),
+          ),
+        ),
       ),
       h(
         "div",
         { class: "row" },
         btn(_("Get my share card", "生成分享卡"), () => shareCard(A)),
         btn(_("Challenge a friend", "考考朋友"), () => challenge(), true),
-        btn(_("Give it to my AI", "交给我的 AI"), "#taste", true),
       ),
     ),
     h(
@@ -525,6 +718,25 @@ export async function viewResult() {
                 "p",
                 {},
                 _(`${name(said[0])} came ${ord(rank)} of 12.`, `${name(said[0])}排在 12 种里的第 ${rank} 位。`),
+              ),
+            ]
+          : null,
+        never != null
+          ? [
+              h("h3", {}, _("What you said is never you", "你说绝不是你的")),
+              h(
+                "p",
+                {},
+                ((r) =>
+                  r > 6
+                    ? _(
+                        `${name(never)} came ${ord(r)} of 12. You were right.`,
+                        `${name(never)}排在第 ${r} 位，你没看错。`,
+                      )
+                    : _(
+                        `${name(never)} came ${ord(r)} of 12. You keep picking it anyway.`,
+                        `${name(never)}排在第 ${r} 位，可你一直在选它。`,
+                      ))(F.findIndex((x) => x.j === never) + 1),
               ),
             ]
           : null,
@@ -560,20 +772,83 @@ export async function viewResult() {
           {},
           n < 60
             ? _(
-                `It's a sketch. ${n} picks can find a strong pull, but the middle of the list will still move. After 240 you get the full reading: 16 scales, five parts of life, and how far off you were about yourself.`,
-                `这只是草图。${n} 次选择能看出强烈的偏好，排在中间的还会变。选满 240 次，能看到完整档案：十六把尺、五个生活场景，以及你对自己的判断差了多少。`,
+                `It's a sketch. ${n} picks can find a strong pull, but the middle of the list will still move.`,
+                `这只是草图。${n} 次选择能看出强烈的偏好，排在中间的还会变。`,
               )
             : _(`Based on ${n} picks.`, `依据 ${n} 次选择。`),
         ),
-        btn(_("Keep going", "继续选"), "#choose", true),
       ),
     ),
-    sec(h("h2", {}, _("What you kept, and who made it", "你留下的，和它们的作者")), box),
+    sec(
+      h("h2", {}, _("What you picked, and who made it", "你选过的，和它们的作者")),
+      h(
+        "p",
+        {},
+        _(
+          "Picking one over another doesn't mean you love it. Open the ones you do and treasure them; only those go into your museum.",
+          "二选一选中，不等于特别喜欢。真喜欢的，点开珍藏，只有珍藏的才会挂进美术馆。",
+        ),
+      ),
+      box,
+    ),
   );
-  strand(cv, D, { grow: true });
-  works(
-    box,
-    s.rows.filter((r) => r.c < 2).map((r) => (r.c ? r.b : r.a)),
+  works(box, kept(s.rows));
+}
+// after a round there are two ways on: say it yourself, or keep picking and let the engine say it
+function next(first, said, top) {
+  const rest = W.families.map((f, j) => j).filter((j) => j !== top),
+    pics = (l, m) =>
+      h(
+        "span",
+        { class: "peek" },
+        l.slice(0, m).map((i) => {
+          const e = thumb(i, "");
+          e.loading = "eager";
+          return e;
+        }),
+      );
+  return h(
+    "section",
+    { class: "w st ways" },
+    h("h2", {}, first ? _("Is that you?", "这像你吗？") : _("Two ways on", "接下来")),
+    h(
+      "div",
+      { class: "ways2 full" },
+      h(
+        "a",
+        { href: "#guess" },
+        pics(
+          rest.map((j) => W.families[j].pics[0]),
+          6,
+        ),
+        h("b", {}, said ? _("Say it again myself", "重新说说我自己") : _("Say it myself", "我自己来说")),
+        h(
+          "span",
+          {},
+          _(
+            "Point at the pictures you think are you. Then see how far off your own picks are.",
+            "从图里指出你以为的自己，再看和刚才选的差多少。",
+          ),
+        ),
+      ),
+      h(
+        "a",
+        { href: "#choose" },
+        pics(
+          rest.map((j) => W.families[j].pics[2]),
+          6,
+        ),
+        h("b", {}, _("Keep picking, let the AI judge", "继续测，让 AI 来判断")),
+        h(
+          "span",
+          {},
+          _(
+            "40 more pairs, chosen for you. The portrait gets sharper with every round.",
+            "再选 40 组，题目按你来挑。每多一轮，画像就更准。",
+          ),
+        ),
+      ),
+    ),
   );
 }
 const ord = (n) => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
@@ -619,8 +894,8 @@ export async function shareCard(A) {
       "p",
       { class: "dim" },
       _(
-        "Made only of the colours you picked, so there are no photographers' images in it and it's yours to post.",
-        "卡片只用你选出的颜色，里面没有别人的照片，可以放心发。",
+        "The pictures on it are yours to post: every one is free to use, and their makers are named at the bottom.",
+        "上面的图都可以合法使用，作者写在卡片底部，可以放心发。",
       ),
     ),
   );
@@ -704,13 +979,13 @@ export async function viewFriend(code) {
   const pairs = Q.decks[f.deck].pairs,
     mine = quickSet(f.deck),
     cv = h("canvas", { role: "img", "aria-label": _("Their strand", "对方的色带") }),
-    theirs = pairs.map(([a, b], i) => ({ a, b, c: f.picks[i] }));
+    theirs = pairs.map(([a, b], i) => ({ a, b, c: f.picks[i] })),
+    some = here(theirs.filter((r) => r.c < 2).flatMap((r) => [r.a, r.b])).slice(0, 14);
   if (!mine) {
     friend.code = code;
     page(
-      h("div", { class: "sw short" }, cv),
       sec(
-        h("h1", {}, _(`${Who} picked 24 of these blind`, `${who}盲选了 24 组`)),
+        h("h1", {}, _(`${Who} picked from these, blind`, `${who}从这些图里盲选了 24 组`)),
         h(
           "p",
           { class: "lead" },
@@ -723,18 +998,17 @@ export async function viewFriend(code) {
           btn(_(`Guess what ${who} picked`, `猜猜${who}选了什么`), "#g=" + code, true),
         ),
       ),
+      h("div", { class: "still" }, wall(some, "bleed")),
     );
-    return strand(
-      cv,
-      theirs.map((r) => ({ ...r })),
-      { grey: true, grow: true },
-    );
+    return;
   }
   friend.code = null;
   const rows = mine.rows.slice(0, DECK),
-    both = rows.map((r, i) => ({ r, t: f.picks[i], w: r.c })).filter((x) => x.w < 2),
+    both = rows
+      .map((r, i) => ({ r, t: f.picks[i], w: r.c }))
+      .filter((x) => ![x.t, x.w].some((c) => c === 2 || c === 3) && here([x.r.a, x.r.b]).length > 1),
     same = both.filter((x) => x.w === x.t),
-    diff = both.filter((x) => x.w !== x.t),
+    diff = both.filter((x) => x.w !== x.t && x.w < 2 && x.t < 2),
     A = await read().catch(() => null);
   if (my !== view.token) return;
   const my1 = A && typeOf(A.fams.map((x) => x?.p)),
@@ -810,20 +1084,20 @@ export async function viewFriend(code) {
           ),
         )
       : null,
-    same.length
+    same.some((x) => x.w < 2)
       ? sec(
           h("h2", {}, _("You both kept these", "你们都留下的")),
           h(
             "div",
             { class: "th full" },
-            same.map((x) => thumb(win(x.r, x.w))),
+            same.filter((x) => x.w < 2).map((x) => thumb(win(x.r, x.w))),
           ),
         )
       : null,
   );
   strand(
     cv,
-    both.map((x) => ({ ...x.r, c: x.w === x.t ? x.w : 1 - x.w })),
+    both.filter((x) => x.w < 2 && x.t < 2).map((x) => ({ ...x.r, c: x.w === x.t ? x.w : 1 - x.w })),
     { grow: true },
   );
 }
@@ -836,8 +1110,9 @@ export async function viewGuessFriend(code) {
   if (my !== view.token) return;
   document.body.className = "room";
   const who = f.name || _("your friend", "你朋友"),
-    R = T.rng(f.picks.reduce((s, c, i) => (s * 2 + c) & 0xffffff, 7)),
+    R = T.rng(f.picks.reduce((s, c, i) => (s * 2 + (c === 1 ? 1 : 0)) & 0xffffff, 7)),
     ix = Array.from({ length: DECK }, (_, i) => i)
+      .filter((i) => f.picks[i] < 2)
       .sort(() => R() - 0.5)
       .slice(0, 10),
     plan = ix.map((i) => ({ k: "g", a: Q.decks[f.deck].pairs[i][0], b: Q.decks[f.deck].pairs[i][1], y: f.picks[i] })),
@@ -847,8 +1122,7 @@ export async function viewGuessFriend(code) {
     arena({
       plan,
       rows,
-      slots: plan.length,
-      tie: false,
+      slots: () => plan.length,
       exit: () => go("m=" + code),
       undo: () => rows.pop(),
       ask: () => _(`Which one did ${who} pick?`, `${who}会选哪张？`),
@@ -920,18 +1194,13 @@ export async function viewChoose() {
   document.body.className = "room";
   const my = view.token;
   cur = un && !un.done ? un : null;
-  await loadLib().catch(() => {});
+  await loadLib();
   if (!cur) {
     put($("#main"), h("div", { id: "boot" }, _("Choosing 40 pairs for you", "正在为你挑这 40 组")));
     try {
       const n = (me.sets.at(-1)?.n || 0) + 1;
       me.prof.startedAt ||= Date.now();
-      const p = await ask("plan", {
-        hist: hist(),
-        seed: (me.prof.startedAt % 1e9) + n * 7919,
-        size: SIZE,
-        face: face.k,
-      });
+      const p = await ask("plan", taste({ seed: (me.prof.startedAt % 1e9) + n * 7919, size: SIZE, face: face.k }));
       if (my !== view.token) return;
       cur = newSet({ f: face.k, plan: p });
       save();
@@ -950,8 +1219,8 @@ export async function viewChoose() {
     arena({
       plan: s.plan,
       rows: s.rows,
-      slots: s.plan.length,
-      tie: true,
+      slots: () => s.plan.length,
+      marks: true,
       undo: undo(s),
       exit: () => go("today"),
       pick: record(s),
@@ -971,9 +1240,12 @@ export async function viewChoose() {
   );
 }
 const num = (k) => _(["", "first", "second", "third"][k], "零一二三"[k]);
-export function viewDone() {
-  const s = me.sets.filter((s) => s.done).at(-1);
+export async function viewDone() {
+  const s = me.sets.filter((s) => s.done).at(-1),
+    my = view.token;
   if (!s) return go("today");
+  await loadLib();
+  if (my !== view.token) return;
   const D = s.rows.filter((r) => r.c < 2),
     bets = D.filter(T.isBet),
     hit = (r) => r.p > 0.5 === (r.c === 0),
@@ -1018,7 +1290,10 @@ export function viewDone() {
             {},
             k === bets.length
               ? _("You didn't fool me once", "一组都没骗过我")
-              : _(`You fooled me ${bets.length - k} times`, `你骗过我 ${bets.length - k} 次`),
+              : _(
+                  `You fooled me ${bets.length - k === 1 ? "once" : bets.length - k + " times"}`,
+                  `你骗过我 ${bets.length - k} 次`,
+                ),
           ),
           h(
             "div",

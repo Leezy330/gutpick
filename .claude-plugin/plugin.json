@@ -1,7 +1,7 @@
 {
   "name": "gutpick",
   "description": "Makes your agent design in your own measured taste: reads the TASTE.md that Gutpick writes from your blind picks.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": { "name": "Gutpick contributors" },
   "homepage": "https://leezy330.github.io/gutpick",
   "repository": "https://github.com/Leezy330/gutpick",

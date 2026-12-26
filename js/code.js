@@ -12,18 +12,21 @@ export const cleanName = (s) =>
     .trim()
     .slice(0, 16);
 
-// 1 version · 1 deck · 3 picks (24 bits) · 12 families · 16 axes · 1 crowd · 1 said + 1 · 2 number of picks · name
+// 1 version · 1 deck · 3 picks (24 bits) · version 2 only: 3 "neither" (24 bits) · 12 families · 16 axes · 1 crowd · 1 said + 1 · 2 number of picks · name
 export function pack(r) {
   const q = (v) => (v == null ? 255 : Math.round(Math.max(0, Math.min(1, v)) * 254)),
-    bits = [0, 0, 0];
+    bits = [0, 0, 0],
+    none = [0, 0, 0];
   r.picks.forEach((c, i) => {
-    if (c === 1) bits[i >> 3] |= 1 << (i & 7);
+    if (c === 1 || c === 3) bits[i >> 3] |= 1 << (i & 7);
+    if (c > 1) none[i >> 3] |= 1 << (i & 7);
   });
   return b64(
     Uint8Array.from([
-      1,
+      2,
       r.deck,
       ...bits,
+      ...none,
       ...r.fams.map(q),
       ...r.axes.map(q),
       q(r.crowd),
@@ -38,14 +41,19 @@ export function unpack(s, { nf, nx, decks }) {
   // null for anything that is not a valid code
   try {
     const u = un64(s),
-      base = 5 + nf + nx + 4;
-    if (u[0] !== 1 || u.length < base || u.length > base + 64 || u[1] >= decks || u[base - 3] > nf) return null;
+      v2 = u[0] === 2 ? 3 : 0, // links made before "neither" existed still open
+      at = 5 + v2,
+      base = at + nf + nx + 4;
+    if ((u[0] !== 1 && u[0] !== 2) || u.length < base || u.length > base + 64 || u[1] >= decks || u[base - 3] > nf)
+      return null;
     const q = (v) => (v === 255 ? null : v / 254);
     return {
       deck: u[1],
-      picks: Array.from({ length: DECK }, (_, i) => (u[2 + (i >> 3)] >> (i & 7)) & 1),
-      fams: Array.from(u.slice(5, 5 + nf), q),
-      axes: Array.from(u.slice(5 + nf, 5 + nf + nx), q),
+      picks: Array.from({ length: DECK }, (_, i) =>
+        ((on) => (v2 && (u[5 + (i >> 3)] >> (i & 7)) & 1 ? 4 - on : on))((u[2 + (i >> 3)] >> (i & 7)) & 1),
+      ), // 0 left, 1 right, 4 neither, 3 skipped
+      fams: Array.from(u.slice(at, at + nf), q),
+      axes: Array.from(u.slice(at + nf, at + nf + nx), q),
       crowd: q(u[base - 4]),
       said: u[base - 3] - 1,
       n: (u[base - 2] << 8) | u[base - 1],

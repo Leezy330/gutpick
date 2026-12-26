@@ -12,7 +12,7 @@ Each picture is described by about 120 numbers, computed in advance:
 - 16 named scales, such as dark to light, spare to ornate, worn to pristine
 - 38 mood words
 - 64 numbers from a vision model (CLIP) for everything the names miss
-- its style, one of 210, and the style's family, one of 12
+- its style, one of 199, and the style's family, one of 12
 
 All of them are measured *within* a domain. "Dark" for a film still is not "dark" for a teacup.
 
@@ -28,6 +28,14 @@ and the pull of a picture is a weighted sum of its numbers. The weights are you.
 
 Each of the five parts of life (Live, Wear, Use, Watch, Go) may differ from your overall weights, because plenty of people want a calm kitchen and a loud coat.
 
+## Neither, treasure, never again
+
+These three say something about one picture, so they are compared with the average picture of the same kind:
+
+- **Treasure** counts as a yes, as strong as one pick. Winning a pair is not enough: only treasured pictures hang in your museum.
+- **Never again** counts as a no, just as strong. The picture itself is dropped from everything the site shows you. One ban lowers what the picture stands for a little; it doesn't ban a style.
+- **Neither** counts as half a no for both pictures. If you say it a lot, you get up to 14 extra pairs, because knowing what you turn down doesn't show what you want.
+
 ## What it asks next
 
 A round has 40 pairs:
@@ -39,11 +47,11 @@ A round has 40 pairs:
 
 ## When it says something about you
 
-Only when it's fairly sure. Every claim is averaged over 120 draws from the posterior, and claims that could easily be the other way round are greyed out. A claim about a single style also needs direct evidence: you must have seen it at least three times. The tests check that someone who picks at random is not told they have a taste.
+Only when it's fairly sure. Every claim is averaged over 120 draws from the posterior, and claims that could easily be the other way round are greyed out. A claim about a single style also needs direct evidence: you must have seen it at least three times. Before any claim is made at all, your picks together have to be clearly better explained by a taste than by chance. The tests check that someone who picks at random is not told they have a taste.
 
 ## Seals
 
-Just before the first result you name the styles you think you like. Later you can write down who you think you are in more detail, scale by scale. The deeper findings stay sealed until you have made 80, 160 and 240 picks. Otherwise you would start picking to match your own results.
+The portrait comes straight after the first 30 pairs, without a question in between. After that you can say yourself which pictures you think are you, and the two are put side by side. The deeper findings stay sealed until you have made 80, 160 and 240 picks. Otherwise you would start picking to match your own results.
 
 ## Judging your own pictures
 

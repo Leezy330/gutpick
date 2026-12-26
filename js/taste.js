@@ -26,9 +26,12 @@ import {
   ST,
   view,
   lang,
+  here,
+  loved,
   setLang,
   and,
 } from "./base.js";
+import { wall } from "./look.js";
 import { RULES, UI } from "./recipes.js";
 import { badge, myCode, site } from "./share.js";
 
@@ -327,7 +330,9 @@ export async function viewTaste() {
       t.palette.slice(0, 6).map((c) => h("i", { style: "background:" + v(c) })),
     ),
   );
+  const board = [...new Set([...here(loved()), ...best(A, here(wonIds()), 40)])].slice(0, 16);
   page(
+    wall(board, "small edge"),
     h(
       "section",
       { class: "w two" },
@@ -339,8 +344,8 @@ export async function viewTaste() {
           "p",
           {},
           _(
-            "Drop TASTE.md into a project, and Claude Code, Cursor or any other AI designs in your taste instead of its own.",
-            "把 TASTE.md 放进项目，Claude Code、Cursor 或别的 AI 就会按你的审美来做，而不是按它自己的。",
+            "These pictures, written down so a machine can follow them. Drop TASTE.md into a project, and Claude Code, Cursor or any other AI designs in your taste instead of its own.",
+            "把上面这些图，写成机器读得懂的话。把 TASTE.md 放进项目，Claude Code、Cursor 或别的 AI 就会按你的审美来做，而不是按它自己的。",
           ),
         ),
         h(

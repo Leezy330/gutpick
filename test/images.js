@@ -1,7 +1,9 @@
 // Does every picture open in a real browser, and is the page free of oversized ones? node test/images.js   (about a minute)
 import { open, ok, sheet } from "./lib.js";
 import fs from "node:fs";
-const N = sheet().meta.n,
+const S = sheet(),
+  N = S.meta.n,
+  live = Array.from({ length: N }, (_, i) => i).filter((i) => S.lib[i * 26 + 1] < 2),
   W = 4,
   STEP = 400,
   { ctx, url, close } = await open(),
@@ -17,12 +19,11 @@ const bad = (
       const p = await ctx.newPage(),
         out = [];
       await p.goto(url + "examples/mina/index.html");
-      for (let s = w * STEP; s < N; s += W * STEP)
+      for (let s = w * STEP; s < live.length; s += W * STEP)
         out.push(
           ...(await p.evaluate(
-            async ([s, e]) => {
+            async (q) => {
               const bad = [],
-                q = Array.from({ length: e - s }, (_, k) => s + k),
                 one = async (i) => {
                   try {
                     const r = await fetch(`/img/${(i / 1000) | 0}/${i}.avif`),
@@ -42,12 +43,17 @@ const bad = (
               );
               return bad;
             },
-            [s, Math.min(N, s + STEP)],
+            live.slice(s, s + STEP),
           )),
         );
       return out;
     }),
   )
 ).flat();
-ok(!bad.length, `${N} pictures open, none too heavy or too small ${bad.slice(0, 20).join(", ")}`);
+ok(live.length === S.meta.live, `${live.length} pictures in the library`);
+ok(!bad.length, `they all open, none too heavy or too small ${bad.slice(0, 20).join(", ")}`);
+const left = Array.from({ length: N }, (_, i) => i).filter(
+  (i) => S.lib[i * 26 + 1] > 1 && fs.existsSync(`${root}${(i / 1000) | 0}/${i}.avif`),
+);
+ok(!left.length, `${N - live.length} retired pictures are gone`);
 await close();

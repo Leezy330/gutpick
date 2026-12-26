@@ -16,7 +16,6 @@ import {
   read,
   loadLib,
   thumb,
-  works,
   page,
   sec,
   btn,
@@ -26,7 +25,7 @@ import {
   view,
   FREE,
   opened,
-  told,
+  here,
   ready,
   palette,
   contrast,
@@ -37,6 +36,7 @@ import {
   ST,
 } from "./base.js";
 import { side, tasteOf } from "./taste.js";
+import { works } from "./look.js";
 import { face, viewDone } from "./pick.js";
 
 const str = (r) => Math.max(r.p, 1 - r.p),
@@ -71,8 +71,7 @@ export async function viewProfile() {
       P.append(h("section", { class: "w dim" }, _("Reading your picks", "正在读你的选择")));
       continue;
     }
-    const can = n >= FREE[k] && (k === 1 || opened(k - 1)),
-      need = k >= 2 && !told();
+    const can = n >= FREE[k] && (k === 1 || opened(k - 1));
     P.append(
       h(
         "div",
@@ -91,8 +90,8 @@ export async function viewProfile() {
                 "",
                 _("When most people would take one image, did you?", "大多数人会选的那张，你选了吗？"),
                 _(
-                  "The words you'd use for yourself, and the words your picks use for you.",
-                  "你说自己是什么样，你的选择又说你是什么样。",
+                  "The words your picks use for you: quiet, wild, nostalgic, or something you didn't expect.",
+                  "你的选择替你说出的词：安静、张扬、怀旧，或者你没想到的那个。",
                 ),
                 _(
                   "Which styles you reach for where you live, dress, work, watch and go; how well I can predict you; and the gap between you and your idea of you.",
@@ -102,14 +101,7 @@ export async function viewProfile() {
             ),
             h("div", { class: "m" }, h("i", { style: `width:${Math.min(100, (n / FREE[k]) * 100)}%` })),
             can
-              ? need
-                ? h(
-                    "div",
-                    { class: "row" },
-                    btn(_("First, say who you think you are", "先写下你以为的自己"), "#self"),
-                    h("button", { onclick: () => tear(k) }, _("Skip that and open it", "不写，直接拆")),
-                  )
-                : btn(_("Open", "拆封"), () => tear(k))
+              ? btn(_("Open", "拆封"), () => tear(k))
               : h(
                   "span",
                   {},
@@ -159,7 +151,7 @@ function partCrowd(A) {
       .map((r) => r.t)
       .sort((a, b) => a - b),
     rt = T.again(hist(), "r"),
-    slow = D.filter((r) => r.k !== "d" && r.t < 60000).sort((a, b) => b.t - a.t)[0],
+    slow = D.filter((r) => r.k !== "d" && r.t < 60000 && here([r.a, r.b]).length > 1).sort((a, b) => b.t - a.t)[0],
     L = D.filter((r) => r.c === 0).length / D.length;
   return h(
     "section",
@@ -318,34 +310,36 @@ function partWords(A) {
     h(
       "div",
       { class: "two gap" },
-      h(
-        "div",
-        { class: "wl" },
-        h("h3", {}, _("What you said", "你说的")),
-        my.length
-          ? my.map((j) =>
-              h(
-                "div",
-                { class: "song" + (get(j)?.sure && get(j).p > 0.5 ? "" : " out") },
-                w(j),
-                h("small", {}, st(get(j))),
-              ),
-            )
-          : h("p", { class: "dim" }, _("You didn't say.", "你没有写。")),
-        nv.length
-          ? h(
-              "p",
-              { class: "dim", style: "margin-top:16px" },
-              _("You said never: ", "你说绝不是："),
-              nv
-                .map(
-                  (j) =>
-                    `${w(j)} (${!get(j)?.sure ? _("can't tell", "看不出来") : get(j).p < 0.5 ? _("true, you rarely pick it", "确实很少选") : _("you pick it often", "其实常选")})`,
+      !my.length
+        ? null
+        : h(
+            "div",
+            { class: "wl" },
+            h("h3", {}, _("What you said", "你说的")),
+            my.length
+              ? my.map((j) =>
+                  h(
+                    "div",
+                    { class: "song" + (get(j)?.sure && get(j).p > 0.5 ? "" : " out") },
+                    w(j),
+                    h("small", {}, st(get(j))),
+                  ),
                 )
-                .join(_(", ", "，")),
-            )
-          : null,
-      ),
+              : h("p", { class: "dim" }, _("You didn't say.", "你没有写。")),
+            nv.length
+              ? h(
+                  "p",
+                  { class: "dim", style: "margin-top:16px" },
+                  _("You said never: ", "你说绝不是："),
+                  nv
+                    .map(
+                      (j) =>
+                        `${w(j)} (${!get(j)?.sure ? _("can't tell", "看不出来") : get(j).p < 0.5 ? _("true, you rarely pick it", "确实很少选") : _("you pick it often", "其实常选")})`,
+                    )
+                    .join(_(", ", "，")),
+                )
+              : null,
+          ),
       h(
         "div",
         { class: "wl" },
@@ -660,7 +654,7 @@ function partAll(A) {
             "div",
             { class: "vs full" },
             sl.list
-              .filter((x) => !x.same)
+              .filter((x) => !x.same && here([x.was, x.now]).length > 1)
               .slice(-6)
               .reverse()
               .map((x) =>
@@ -950,171 +944,3 @@ export function grow(A) {
   if (g?.sure) s.setProperty("--r", Math.round(Math.max(0, 0.5 - g.p) * 60) + "px");
   if (q?.sure) s.setProperty("--gap", (1 + (q.p - 0.5) * 1.6).toFixed(2));
 }
-
-/* ---------- say who you think you are, before you see ---------- */
-let draft = {};
-const DK = "gutpick:draft";
-try {
-  draft = JSON.parse(localStorage.getItem(DK)) || {};
-} catch {}
-const keep = () => {
-  try {
-    localStorage.setItem(DK, JSON.stringify(draft));
-  } catch {}
-};
-export function viewSelf() {
-  const p = me.prof;
-  draft.words ||= p.words?.slice() || [];
-  draft.never ||= p.never?.slice() || [];
-  draft.b ||= { ...p.beliefs };
-  draft.step ||= 0;
-  viewSelf.key = null;
-  if ([2, 3].some(opened))
-    return page(
-      sec(
-        h("h1", {}, _("You've already seen the answer", "已经看过答案，不能再改了")),
-        h("p", {}, _("A guess only counts if you make it before the reveal.", "自我判断要在看到分析之前写，才算数。")),
-        btn(_("Back to my profile", "回到档案"), "#profile"),
-      ),
-    );
-  const step = draft.step,
-    to = (k) => {
-      draft.step = k;
-      keep();
-      viewSelf();
-      scrollTo(0, 0);
-    },
-    dots = h(
-      "div",
-      { class: "dots", "aria-hidden": "true" },
-      Array.from({ length: 2 + W.axes.length }, (x, i) => h("i", { class: i <= step ? "on" : "" })),
-    );
-  if (step < 2) {
-    const list = step ? draft.never : draft.words,
-      other = step ? draft.words : draft.never,
-      max = step ? 3 : 5,
-      next = btn(_("Next", "下一步"), () => to(step + 1)),
-      left = h("span", { class: "dim" }),
-      upd = () => {
-        next.disabled = !list.length;
-        left.textContent = _(`${list.length} chosen, ${max} at most`, `选了 ${list.length} 个，最多 ${max} 个`);
-      };
-    upd();
-    return page(
-      sec(
-        dots,
-        h(
-          "h1",
-          {},
-          step ? _("Which are definitely not you?", "哪些绝不是你？") : _("Which words are you?", "哪些词是你？"),
-        ),
-        h(
-          "p",
-          {},
-          step
-            ? _("Three you're sure you'd never pick.", "挑三个你觉得自己不会选的。")
-            : _(
-                "Five words for the things you like. Don't try to sound tasteful.",
-                "挑五个形容你喜欢的东西的词。别想着怎么显得有品位。",
-              ),
-        ),
-        h(
-          "div",
-          { class: "cloud full" },
-          W.words.map((w, j) =>
-            h(
-              "button",
-              {
-                "aria-pressed": String(list.includes(j)),
-                disabled: other.includes(j),
-                onclick: (e) => {
-                  const i = list.indexOf(j);
-                  if (i >= 0) list.splice(i, 1);
-                  else if (list.length < max) list.push(j);
-                  else return say(_(`${max} at most. Drop one first.`, `最多 ${max} 个，先去掉一个`));
-                  e.currentTarget.setAttribute("aria-pressed", String(list.includes(j)));
-                  keep();
-                  upd();
-                },
-              },
-              nm(w),
-            ),
-          ),
-        ),
-        h("div", { class: "row" }, step ? btn(_("Back", "上一步"), () => to(0), true) : null, next, left),
-      ),
-    );
-  }
-  const i = step - 2;
-  if (i >= W.axes.length) {
-    me.prof = {
-      ...p,
-      startedAt: p.startedAt || Date.now(),
-      beliefs: { ...draft.b },
-      words: draft.words.slice(),
-      never: draft.never.slice(),
-      wordsAt: Date.now(),
-      wordsN: made().length,
-    };
-    draft = {};
-    try {
-      localStorage.removeItem(DK);
-    } catch {}
-    save();
-    say(_("Sealed. We'll take it out when you've picked enough.", "封好了。等你选得够多再拿出来对照。"));
-    return go(ready() ? "profile" : "choose");
-  }
-  const a = W.axes[i],
-    V = [15, 35, null, 65, 85],
-    set = (v) => {
-      if (v == null) delete draft.b[a.key];
-      else draft.b[a.key] = v;
-      to(step + 1);
-    },
-    c = draft.b[a.key],
-    lo = nm(a.lo),
-    hi = nm(a.hi),
-    L = (x) => x.toLowerCase();
-  page(
-    sec(
-      dots,
-      h("h3", {}, _("Two things side by side. Which way do you lean?", "两件东西放在一起，你会偏向哪边？")),
-      h("div", { class: "duel full" }, h("span", {}, lo), h("span", {}, hi)),
-      h(
-        "div",
-        { class: "five full" },
-        [
-          _(`Almost always ${L(lo)}`, "几乎总是" + lo),
-          _(`Mostly ${L(lo)}`, "多半" + lo),
-          _("No idea", "说不准"),
-          _(`Mostly ${L(hi)}`, "多半" + hi),
-          _(`Almost always ${L(hi)}`, "几乎总是" + hi),
-        ].map((t, j) =>
-          h(
-            "button",
-            {
-              class: a.key in draft.b && (c <= 25 ? 0 : c < 50 ? 1 : c <= 74 ? 3 : 4) === j ? "on" : "",
-              onclick: () => set(V[j]),
-            },
-            t,
-          ),
-        ),
-      ),
-      h(
-        "div",
-        { class: "row" },
-        btn(_("Back", "上一步"), () => to(step - 1), true),
-        h(
-          "span",
-          { class: "dim" },
-          _(`${W.axes.length - i} to go. Keys 1 to 5 work too.`, `还有 ${W.axes.length - i} 题，按键盘 1 到 5 也行`),
-        ),
-      ),
-    ),
-  );
-  viewSelf.key = (j) => set(V[j]);
-}
-addEventListener("keydown", (e) => {
-  if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat && $(".five") && "12345".includes(e.key))
-    viewSelf.key?.(+e.key - 1);
-});

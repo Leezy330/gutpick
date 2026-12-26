@@ -2,24 +2,57 @@
 
 # Gutpick
 
-**You don't like what you think you like.**
+**Pick pictures. See your taste.**
 
-Pick between two unlabelled pictures, 30 times. No names, no brands, no prices.<br>
-See your real taste, then hand it to your AI as a `TASTE.md`.
+Two pictures, no names, no brands, no prices. Tap the one that pulls you.<br>
+After 30 pairs you get a portrait of your taste, made of the pictures you reached for.
 
-### [Take the test](https://leezy330.github.io/gutpick) · about a minute, no sign-up
+### [Start picking](https://leezy330.github.io/gutpick) · about a minute, no sign-up
 
-[中文](README.zh-CN.md) · [How it works](docs/how-it-works.md) · [The TASTE.md format](docs/taste-md.md)
+[中文](README.zh-CN.md) · [How it works](docs/how-it-works.md) · [The pictures](docs/IMAGES.md)
 
-<img src="docs/demo.webp" alt="Picking between pairs of pictures, then the reveal: you said one style, you picked another" width="860">
+<img src="docs/demo.webp" alt="Picking between pairs of pictures, treasuring one, banning one, then the portrait, the map of the whole library and the private museum" width="860">
 
 </div>
 
-## Your AI has a taste. It isn't yours.
+## You don't like what you think you like
 
-Ask any model for a landing page and you get *its* idea of nice. There are good taste skills around, and they swap in somebody else's.
+Ask people for their taste and you get "clean and modern" every time. So Gutpick doesn't ask. It shows you 25,085 pictures of rooms, coats, cars, films, posters, apps, mountains and teacups, two at a time, and watches which way you lean.
 
-Gutpick measures yours. You can't describe your own taste reliably, and nobody can, which is why asking doesn't work. So Gutpick never asks. It draws pairs from a library of 25,919 pictures, watches what you reach for, and writes down what it finds.
+<img src="docs/portrait.jpg" alt="A portrait: a headline that names your style, above a wall of the pictures you picked" width="860">
+
+When you see the portrait you have two ways on:
+
+- **Say it yourself.** Point at the pictures you think are you, and find out how far off your own picks are.
+- **Keep picking and let the AI judge.** Each round is chosen for you, and the portrait gets sharper.
+
+## Your museum holds only what you love
+
+Picking one picture over another doesn't mean you love it. So nothing goes into your museum by itself.
+
+- **Treasure** (the heart) hangs a picture in your museum. You can walk through it in 3D, and the building itself is made to your taste.
+- **Never again** (the circle, or hold your finger on the picture) makes it vanish for good, everywhere.
+- **Neither** is an answer too. There's no "both", because then everyone would press it.
+
+<img src="docs/museum.jpg" alt="A private 3D museum hung with treasured pictures" width="860">
+
+## 25,085 pictures, one island
+
+18 kinds of things, 199 styles. Alike sits next to alike. Zoom in until every dot is a photograph, open the ones you like, and see which part of the island you'd feel at home in.
+
+<img src="docs/island.jpg" alt="A map of the whole library, shaped like an island, with a region for each kind of picture" width="860">
+
+## What else it does
+
+- **Finds more.** Pictures you haven't seen and should love, new ones each time.
+- **Bets on you.** In every round it writes down which of eight never-seen pairs you'll choose, before you see them, and shows you the score. If it can't predict you, it says so.
+- **Challenges a friend.** Send a link. They get the same pairs and you see how alike you are, or they try to guess yours. The link itself holds the result, so there is no server.
+- **Judges your own pictures.** Drop in three sofas, five logos or two outfits and it ranks them by your taste. The model runs in your browser and the pictures stay there.
+- **Writes briefs.** For a house, a car, a wardrobe, a brand or a world, in your taste.
+
+## Give it to your AI
+
+Ask any model for a landing page and you get *its* idea of nice. Gutpick can write your taste down as a `TASTE.md`, and your AI follows that instead.
 
 **Same brief, same agent, three different `TASTE.md` files:**
 
@@ -27,11 +60,7 @@ Gutpick measures yours. You can't describe your own taste reliably, and nobody c
 
 The files belong to three simulated people with very different tastes. They are in [`examples/`](examples) with the brief and the pages, so you can read one and check whether the page follows it.
 
-## Use it
-
-1. [Take the test](https://leezy330.github.io/gutpick). 30 pairs gives you a sketch. 240 gives you a portrait.
-2. Open **TASTE.md** in the menu and download it.
-3. Put it where your agent will read it:
+Open **TASTE.md** in the menu, download it, and put it where your agent will read it:
 
 | Agent | Where |
 |---|---|
@@ -49,17 +78,7 @@ There is also a small skill that teaches an agent how to use the file well. In C
 /plugin install gutpick@gutpick
 ```
 
-## What else it does
-
-- **Catches you out.** Before the result, you say what you think you like. Then the two are put side by side.
-- **Bets on you.** In every round it writes down which of eight never-seen pairs you'll choose, before you see them, and shows you the score. If it can't predict you, it says so.
-- **Challenges a friend.** Send a link. They get the same pairs and you see how alike you are, or they try to guess yours. The link itself holds the result, so there is no server.
-- **Goes on your profile.** A small badge with your colours for your GitHub README. Whoever clicks it gets the challenge.
-- **Judges anything.** Drop in three sofas, five logos or two outfits and it ranks them by your taste. The model runs in your browser and the pictures stay there.
-- **Covers a life, not a gallery.** 18 domains, from kitchens, coats and chairs to apps, packaging, film stills and shops, and 210 styles.
-- **Shows you around.** Things you've never seen and should love, a map of the whole library, a private 3D museum hung with your picks, and briefs for a house, a car, a wardrobe, a brand or a world.
-
-<img src="docs/pages.png" alt="The profile, the judge, the map and the museum" width="860">
+The format is described in [docs/taste-md.md](docs/taste-md.md).
 
 ## Does it work?
 
@@ -67,13 +86,13 @@ I tested it on pretend people whose taste I set, so there is a right answer to c
 
 | Picks | Never-seen pairs guessed right | The style it named is in their real top 3 |
 |---|---|---|
-| 30 | 64.5% | 74% |
-| 70 | 75.3% | 85% |
-| 150 | 79.1% | 89% |
-| 270 | 80.6% | 91% |
-| Ceiling | 83.8% | |
+| 30 | 64.9% | 72% |
+| 70 | 75.0% | 77% |
+| 150 | 78.7% | 86% |
+| 270 | 80.3% | 86% |
+| Ceiling | 83.5% | |
 
-64 pretend people. Guessing blindly would score 50% and 25%.
+64 pretend people. Guessing blindly would score 50% and 25%. When they also use the heart, the circle and "neither", the style it named is in their top 3 for 94% of them after 150 picks.
 
 Run it yourself with `node test/accuracy.js 64 1000`. With a real person there is no answer key, which is why Gutpick bets on you in advance and shows you its own score.
 
@@ -93,11 +112,11 @@ git clone --single-branch https://github.com/Leezy330/gutpick
 cd gutpick && npm start
 ```
 
-No build step and nothing to install. `main` borrows its pictures from the published site. For a fully offline copy, clone the `gh-pages` branch (810 MB).
+No build step and nothing to install. `main` borrows its pictures from the published site. For a fully offline copy, clone the `gh-pages` branch with `--depth 1` (757 MB).
 
 ## The pictures
 
-25,919 pictures, each with its source, author and licence: 21,617 Flickr photographs under CC BY 2.0, 1,855 designs drawn with code for this project, 1,463 museum objects in the public domain, 438 stills from open films, 132 open-source website themes and 414 AI-generated pictures (1.6%, labelled as such). Nothing was scraped from Pinterest, Behance or search results. Details in [docs/IMAGES.md](docs/IMAGES.md). If one of them is yours and you want it gone, [open an issue](../../issues/new/choose) and it goes.
+25,085 pictures, each with its source, author and licence: 21,616 Flickr photographs under CC BY 2.0, 1,389 designs drawn with code for this project, 1,463 museum objects in the public domain, 438 stills from open films, 132 open-source website themes and 47 AI-generated pictures (0.2%, labelled as such). The AI-generated and drawn ones were gone through one by one, twice, and 834 crude ones thrown out. Nothing was scraped from Pinterest, Behance or search results. Details in [docs/IMAGES.md](docs/IMAGES.md). If one of them is yours and you want it gone, [open an issue](../../issues/new/choose) and it goes.
 
 ## Help
 

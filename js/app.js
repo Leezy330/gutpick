@@ -19,13 +19,16 @@ import {
   say,
   page,
   sec,
+  btn,
+  libOk,
   made,
 } from "./base.js";
 import { viewQuick, viewGuess, viewResult, viewFriend, viewGuessFriend, viewChoose, viewDone } from "./pick.js";
-import { viewProfile, viewSelf, grow } from "./profile.js";
+import { viewProfile, grow } from "./profile.js";
 import { viewTaste } from "./taste.js";
 import { viewJudge } from "./judge.js";
-import { viewToday, viewDiscover, viewMap, viewMuseum, viewStudio, viewCredits } from "./pages.js";
+import { viewToday, viewDiscover, viewMuseum, viewRooms, viewStudio, viewCredits } from "./pages.js";
+import { viewMap } from "./map.js";
 
 export const REPO = "https://github.com/Leezy330/gutpick";
 const V = {
@@ -36,24 +39,25 @@ const V = {
   choose: viewChoose,
   done: viewDone,
   profile: viewProfile,
-  self: viewSelf,
+  self: viewGuess, // the old word page
   taste: viewTaste,
   judge: viewJudge,
   discover: viewDiscover,
   map: viewMap,
   museum: viewMuseum,
+  rooms: viewRooms,
   studio: viewStudio,
   credits: viewCredits,
 };
 const NAV = () => [
-  ["today", _("Pick", "选")],
-  ["profile", _("Profile", "档案")],
-  ["taste", "TASTE.md"],
-  ["judge", _("Judge", "识图")],
+  ["today", _("Pick", "选图")],
+  ["museum", _("Museum", "美术馆")],
   ["discover", _("Discover", "发现")],
   ["map", _("Map", "地图")],
-  ["museum", _("Museum", "美术馆")],
+  ["profile", _("Profile", "档案")],
+  ["judge", _("Judge", "识图")],
   ["studio", _("Studio", "委托")],
+  ["taste", "TASTE.md"],
 ];
 function chrome(k) {
   put(
@@ -86,16 +90,15 @@ function chrome(k) {
       {},
       W
         ? _(
-            `${W.n.toLocaleString("en")} images, ${W.cats.length} domains, ${W.styles.length} styles`,
-            `图库 ${W.n} 件，${W.cats.length} 个领域，${W.styles.length} 种风格`,
+            `${W.live.toLocaleString("en")} images, ${W.cats.length} domains`,
+            `图库 ${W.live} 件，${W.cats.length} 个领域`,
           )
         : "",
     ),
     h("a", { href: "#credits" }, _("Image credits and licences", "图片出处与许可")),
     h("a", { href: REPO, target: "_blank", rel: "noopener" }, _("Source code", "源代码")),
   );
-  document.title =
-    lang === "zh" ? "Gutpick 审美基因：找到你真正喜欢的东西" : "Gutpick: find out what you actually like";
+  document.title = lang === "zh" ? "Gutpick 审美基因：选图，看见你的审美" : "Gutpick: pick pictures, see your taste";
 }
 function route() {
   const [, k, , code] = /^#(\w+)(=(.*))?$/.exec(location.hash) || [],
@@ -103,11 +106,37 @@ function route() {
   view.token++;
   document.querySelectorAll(".tip,dialog").forEach((e) => e.remove());
   $("#msg").hidden = true;
-  chrome(key === "result" || key === "done" || key === "choose" ? "today" : key === "self" ? "profile" : key);
-  if (code && k === "m") viewFriend(code);
-  else if (code && k === "g") viewGuessFriend(code);
-  else V[key]();
+  chrome(["result", "done", "choose", "guess", "self"].includes(key) ? "today" : key === "rooms" ? "museum" : key);
+  open(code && k === "m" ? viewFriend : code && k === "g" ? viewGuessFriend : V[key], code);
   scrollTo(0, 0);
+}
+const offline = () => {
+  document.body.className = "";
+  page(
+    sec(
+      h("h1", {}, _("The library didn't load", "图库没有加载出来")),
+      h(
+        "p",
+        {},
+        _("Check your connection, then try again. Your picks are safe.", "请检查网络，再试一次。你选过的都还在。"),
+      ),
+      h(
+        "div",
+        { class: "row" },
+        btn(_("Try again", "再试一次"), () => location.reload()),
+      ),
+    ),
+  );
+};
+async function open(show, code) {
+  const my = view.token;
+  try {
+    await show(code);
+  } catch (e) {
+    if (my !== view.token) return;
+    if (!libOk()) return offline();
+    throw e;
+  }
 }
 async function boot() {
   setLang(lang);
@@ -116,12 +145,7 @@ async function boot() {
   try {
     await loadMeta();
   } catch {
-    return page(
-      sec(
-        h("h1", {}, _("The library didn't load", "图库没有加载出来")),
-        h("p", {}, _("Check your connection and reload the page.", "请检查网络后刷新页面。")),
-      ),
-    );
+    return offline();
   }
   restore();
   route();

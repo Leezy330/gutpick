@@ -58,21 +58,52 @@ test("a round about one part of life stays there", async () => {
     p = await run("plan", { hist: q.hist, seed: 1, size: 40, face: 1 });
   for (const x of p) if (x.k !== "r" && x.k !== "d") assert.equal(L.scene[L.g[x.a]], 1);
 });
-test("someone who picks at random is not told they have a taste", async () => {
-  const R = T.rng(77),
-    w = { pick: (q) => ({ ...q, c: R() < 0.5 ? 0 : 1, t: 900 }) },
-    q = await S.quick(D, run, w);
-  let hist = q.hist;
-  for (let n = 0; n < 4; n++) hist = [...hist, ...(await run("plan", { hist, seed: 40 + n, size: 40 })).map(w.pick)];
-  const A = await run("read", { hist }),
-    sure = [...A.axes, ...A.words, ...A.fams].filter((x) => x?.sure).length;
-  assert.ok(sure <= 4, `${sure} confident claims about random picks`);
+test("people who pick at random are not told they have a taste", async () => {
+  for (const seed of [77, 102, 105]) {
+    const R = T.rng(seed),
+      w = { pick: (q) => ({ ...q, c: R() < 0.5 ? 0 : 1, t: 900 }) };
+    let hist = (await S.quick(D, run, w, seed % 8)).hist;
+    for (let n = 0; n < 2; n++)
+      hist = [...hist, ...(await run("plan", { hist, seed: seed * 9 + n, size: 40 })).map(w.pick)];
+    const A = await run("read", { hist }),
+      sure = [...A.axes, ...A.words, ...A.fams].filter((x) => x?.sure).length;
+    assert.equal(sure, 0, `${sure} confident claims about random picks (log odds ${A.proof.toFixed(1)})`);
+  }
+});
+test("treasured, banned and refused pictures teach the engine, and banned ones never return", async () => {
+  const w = S.presser(D, L, E, S.person(D, L, 6)),
+    ask = (op, x) => run(op, { love: w.love, ban: w.ban, ...x });
+  let hist = (await S.quick(D, run, w)).hist;
+  for (let n = 0; n < 2; n++) {
+    const before = new Set([...w.ban, ...w.love]),
+      p = await ask("plan", { hist, seed: 60 + n, size: 40 });
+    for (const x of p)
+      for (const i of [x.a, x.b]) assert.ok(!before.has(i), "a treasured or banned picture was asked again");
+    hist = [...hist, ...p.map(w.pick)];
+  }
+  assert.ok(w.love.length > 2 && w.ban.length > 2 && hist.some((r) => r.c === T.NEITHER));
+  const A = await ask("read", { hist }),
+    z = (l) => l.reduce((s, i) => s + A.mean[i], 0) / l.length;
+  assert.ok(z(w.love) > z(w.ban) + 1, "treasured pictures should rate above banned ones");
+  const seen = [...(await ask("discover", { hist, n: 48 })), ...(await ask("near", { i: w.love[0], n: 20 }))];
+  assert.ok(seen.length > 40 && seen.every((i) => !w.ban.includes(i) && L.h[i] === 0));
+});
+test("pictures taken out of the library are never shown", async () => {
+  const out = Array.from({ length: L.n }, (_, i) => i).filter((i) => L.h[i] === 2);
+  assert.equal(L.n - out.length, D.meta.live);
+  assert.equal(
+    D.meta.sources.reduce((s, x) => s + x.n, 0),
+    D.meta.live,
+  );
+  for (const d of D.quick.decks) for (const p of [...d.pairs, ...d.pool]) for (const i of p) assert.ok(L.h[i] < 2);
+  for (const f of D.meta.families) for (const i of f.pics) assert.equal(L.h[i], 0);
+  assert.ok(E.by.every((l) => l.every((i) => L.h[i] < 2)));
 });
 test("share codes survive a round trip and reject rubbish", () => {
   const like = { nf: 12, nx: 16, decks: 8 },
     x = {
       deck: 3,
-      picks: Array.from({ length: 24 }, (_, i) => ((i * 7) % 3 ? 1 : 0)),
+      picks: Array.from({ length: 24 }, (_, i) => [1, 0, 4][(i * 7) % 3]),
       fams: Array.from({ length: 12 }, (_, i) => i / 11),
       axes: Array(16).fill(0.5),
       crowd: 0.6,
@@ -84,6 +115,9 @@ test("share codes survive a round trip and reject rubbish", () => {
     y = unpack(c, like);
   assert.ok(c.length < 90);
   assert.deepEqual([y.deck, y.picks, y.said, y.n, y.name], [3, x.picks, 4, 270, "米娅 & bCo"]);
+  // a link made before "neither" existed
+  const old = unpack("AQKqqqp_f39_f39_f39_f39mZmZmZmZmZmZmZmZmZmZmmAAAHk1pYQ", like);
+  assert.deepEqual([old.deck, old.picks.slice(0, 4), old.n, old.name], [2, [0, 1, 0, 1], 30, "Mia"]);
   y.fams.forEach((v, i) => assert.ok(Math.abs(v - x.fams[i]) < 0.003));
   for (const b of ["", "x", c.slice(0, 9), "<script>", "A".repeat(500), pack({ ...x, deck: 9 })])
     assert.equal(unpack(b, like), null);

@@ -68,7 +68,7 @@ function mul(A, x, n) {
 }
 
 /* ---------- library ---------- */
-// lib.bin: 26 bytes per image: category, hold-out flag, style (255 = none), aspect code, map cell (u16), 5 × (r, g, b, weight)
+// lib.bin: 26 bytes per image: category, hold-out flag, style (255 = none), aspect code, map tile (u16), 5 × (r, g, b, weight)
 export const REC = 26;
 export const aspect = (code) => Math.exp((code - 128) / 80); // width / height
 export function library(meta, lib, feat) {
@@ -207,6 +207,50 @@ function lam(E, th) {
   l[E.D - 1] = 1 / BIAS ** 2;
   return l;
 }
+// What a verdict on one picture compares it with: the average picture of its domain
+function middle(E, c) {
+  if (!E.mu) E.mu = [];
+  if (!E.mu[c]) {
+    const m = new Float64Array(E.D),
+      l = E.by[c];
+    for (const i of l) {
+      for (let j = 0; j < E.B; j++) m[j] += E.X[i * E.B + j] / l.length;
+      if (E.sf[i] >= 0) m[E.f0 + E.sf[i]] += E.k[3] / l.length;
+      if (E.st[i] >= 0) m[E.s0 + E.st[i]] += E.k[4] / l.length;
+    }
+    E.mu[c] = m;
+  }
+  return E.mu[c];
+}
+// notes: [{i, y, w}]. y = 1 "better than an average picture", 0 "worse"; w = how much that counts next to a pick
+function remarks(E, notes) {
+  return notes.map(({ i, y, w }) => {
+    const m = middle(E, E.g[i]),
+      v = new Float64Array(E.D),
+      c = E.at[i],
+      ix = [];
+    for (let j = 0; j < E.B; j++) v[j] = E.X[i * E.B + j] - m[j];
+    for (let j = E.f0; j < E.P; j++) v[j] = -m[j];
+    if (E.sf[i] >= 0) v[E.f0 + E.sf[i]] += E.k[3];
+    if (E.st[i] >= 0) v[E.s0 + E.st[i]] += E.k[4];
+    for (let j = 0; j < E.nx; j++) v[c + j] = v[1 + j];
+    for (let j = 0; j < E.D; j++) if (v[j]) ix.push(j);
+    return { x: Float64Array.from(ix, (j) => v[j]), ix: Int32Array.from(ix), y, w };
+  });
+}
+// "Neither" says a little about both pictures. Treasured and banned pictures say as much as a pick.
+export const NEITHER = 4,
+  HALF = 0.5;
+export const notesOf = (hist, love = [], ban = []) => [
+  ...hist
+    .filter((r) => r.c === NEITHER)
+    .flatMap((r) => [
+      { i: r.a, y: 0, w: HALF },
+      { i: r.b, y: 0, w: HALF },
+    ]),
+  ...love.map((i) => ({ i, y: 1, w: 1 })),
+  ...ban.map((i) => ({ i, y: 0, w: 1 })),
+];
 function design(E, rows) {
   return rows.map((r) => {
     const v = diff(E, r.a, r.b),
@@ -230,14 +274,14 @@ function fit(E, D, th, w0) {
       H[j * n + j] = l[j];
       G[j] = -l[j] * (w[j] - (j ? 0 : A0));
     }
-    for (const { x, ix, y } of D) {
+    for (const { x, ix, y, w: q = 1 } of D) {
       const m = ix.length;
       let z = 0;
       for (let j = 0; j < m; j++) z += w[ix[j]] * x[j];
       const p = sig(z),
-        s = p * (1 - p),
-        e = y - p;
-      ll += Math.log(Math.max(y ? p : 1 - p, 1e-12));
+        s = q * p * (1 - p),
+        e = q * (y - p);
+      ll += q * Math.log(Math.max(y ? p : 1 - p, 1e-12));
       for (let j = 0; j < m; j++) {
         const o = ix[j] * n,
           t = s * x[j];
@@ -260,14 +304,15 @@ function fit(E, D, th, w0) {
     const e = w[j] - (j ? 0 : A0);
     ev += 0.5 * Math.log(l[j]) - 0.5 * l[j] * e * e - Math.log(L[j * n + j]);
   }
+  const raw = ev;
   th.forEach((t, i) => {
     ev -= 0.5 * (Math.log(t / CFG.TH0[i]) / CFG.HS) ** 2;
   }); // a weak prior on the group sizes
-  return { w, L, ev, th, n: D.length };
+  return { w, L, ev, raw, th, n: D.length };
 }
-export function train(E, rows, prev) {
+export function train(E, rows, prev, notes = []) {
   const use = rows.filter((r) => r.c < 2),
-    D = design(E, use);
+    D = design(E, use).concat(remarks(E, notes));
   let th = (prev && prev.th) || CFG.TH0;
   if (use.length >= 60 && !(prev && prev.tuned && use.length - prev.tuned < 60)) {
     // enough data: let each group find its own weight
@@ -292,6 +337,23 @@ export function train(E, rows, prev) {
   M.tuned = (prev && prev.tuned) || 0;
   return M;
 }
+// Do these picks need a taste to explain them, or would "follows the crowd, or flips a coin" do as well? Log odds.
+// People who press at random stay below 3; people with a taste pass 6 within 70 picks.
+export const PROOF = 3;
+export function proof(E, M, rows, notes = []) {
+  const D = design(
+    E,
+    rows.filter((r) => r.c < 2),
+  ).concat(remarks(E, notes));
+  return (
+    M.raw -
+    fit(
+      E,
+      D,
+      M.th.map(() => 0.02),
+    ).raw
+  );
+}
 export function predict(M, E, a, b) {
   const v = diff(E, a, b);
   let z = 0;
@@ -306,8 +368,8 @@ export function predict(M, E, a, b) {
 export const SPLIT = { b: 8, r: 3, d: 4 };
 export const key = (a, b) => Math.min(a, b) + "-" + Math.max(a, b);
 const KNOWN = 0.85; // share of candidate questions about pictures whose style is known; reads families better, predicts just as well
-export function plan(S, E, M, hist, seed, size = 40, face = -1, mode = "v") {
-  // face: only ask about one life scene
+export function plan(S, E, M, hist, seed, { size = 40, face = -1, mode = "v", skip = [] } = {}) {
+  // face: only ask about one life scene. skip: pictures never to show (banned ones, and treasured ones you already judged)
   const wt = E.wt.map((w, c) => (face < 0 || S.scene[c] === face ? w : 0)),
     R = rng(seed),
     seen = new Set(),
@@ -315,7 +377,8 @@ export function plan(S, E, M, hist, seed, size = 40, face = -1, mode = "v") {
     last = new Map(),
     done = new Set(),
     out = [],
-    taken = new Set();
+    off = new Set(skip),
+    taken = new Set(skip);
   hist.forEach((r, i) => {
     seen.add(key(r.a, r.b));
     use[r.a]++;
@@ -337,7 +400,14 @@ export function plan(S, E, M, hist, seed, size = 40, face = -1, mode = "v") {
       }
       return l;
     };
-  const old = hist.filter((r, i) => r.k === "l" && r.c < 2 && hist.length - i > 24 && !done.has(key(r.a, r.b)));
+  const old = hist.filter(
+    (r, i) =>
+      r.k === "l" &&
+      r.c < 2 &&
+      hist.length - i > 24 &&
+      !done.has(key(r.a, r.b)) &&
+      ![r.a, r.b].some((i) => S.h[i] > 1 || off.has(i)), // retired or banned since
+  );
   for (const [k, n] of [
     ["r", hist.length >= 40 ? SPLIT.r : 0],
     ["d", hist.length >= 80 ? SPLIT.d : 0],
@@ -682,25 +752,32 @@ export function engine(get) {
     S = library(m, l, new Int8Array(f.buffer, f.byteOffset, f.length));
     E = build(S);
   };
-  const fitTo = (hist) => {
-    const L = learn(hist);
+  // a = {hist, love, ban}: your picks, the pictures you treasured, the ones you never want to see again
+  const fitTo = ({ hist, love, ban }) => {
+    const L = learn(hist),
+      N = notesOf(hist, love, ban);
     if (L.length < 16) return (M = null);
     let k = L.length;
     for (const r of L) k = (Math.imul(k, 31) + r.a * 3 + r.b * 7 + r.c) | 0;
+    for (const r of N) k = (Math.imul(k, 31) + r.i * 5 + r.y) | 0;
     if (!M || M.at !== k) {
-      M = train(E, L, M && L.length >= M.n ? M : null);
+      M = train(E, L, M && L.length >= M.pairs ? M : null, N);
       M.at = k;
+      M.pairs = L.length;
     }
     return M;
   };
   const F = (i, c) => S.F[i * S.cols + c];
-  const analysis = (hist) => {
-    const m = fitTo(hist);
+  const analysis = (a) => {
+    const m = fitTo(a);
     if (!m) return null;
     if (at === m.at) return A;
     const R = analyse(S, E, m),
-      rows = learn(hist),
-      won = [...new Set(rows.map((r) => (r.c ? r.b : r.a)))];
+      rows = learn(a.hist),
+      odds = proof(E, m, rows, notesOf(a.hist, a.love, a.ban)),
+      off = new Set(a.ban),
+      fine = (i) => S.h[i] < 2 && !off.has(i),
+      won = [...new Set([...(a.love || []), ...rows.map((r) => (r.c ? r.b : r.a))])].filter(fine);
     R.wordArt = R.words.map((_, j) =>
       won
         .slice()
@@ -712,11 +789,18 @@ export function engine(get) {
         .map((r) => ({ ...r, d: F(r.w, 0) - F(r.l, 0) })),
       ag = cr.filter((r) => Math.abs(r.d) > 0.5);
     R.crowdRaw = { k: ag.filter((r) => r.d > 0).length, n: ag.length };
-    R.rebel = cr.sort((x, y) => x.d - y.d).slice(0, 8);
+    R.proof = odds;
+    if (odds < PROOF)
+      for (const l of [R.axes, R.words, R.styles, R.fams, R.byCat.flat(), R.famScene.flat()])
+        for (const x of l) if (x) x.sure = false;
+    R.rebel = cr
+      .filter((r) => fine(r.w) && fine(r.l))
+      .sort((x, y) => x.d - y.d)
+      .slice(0, 8);
     R.th = m.th;
     R.shown = Array(S.fam.length).fill(0);
     R.took = Array(S.fam.length).fill(0);
-    for (const r of rows)
+    for (const r of rows.concat(a.hist.filter((r) => r.c === NEITHER)))
       for (const [i, y] of [
         [r.a, r.c === 0],
         [r.b, r.c === 1],
@@ -735,21 +819,28 @@ export function engine(get) {
   };
   const ops = {
     warm: () => true,
-    plan: (a) => plan(S, E, fitTo(a.hist), a.hist, a.seed, a.size, a.face ?? -1),
-    read: (a) => analysis(a.hist),
+    plan: (a) =>
+      plan(S, E, fitTo(a), a.hist, a.seed, {
+        size: a.size,
+        face: a.face ?? -1,
+        skip: [...(a.love || []), ...(a.ban || [])],
+      }),
+    read: (a) => analysis(a),
     // Quick test: of these candidate pairs, the ones the model is most certain about, with the bet attached
     bets: (a) => {
-      const m = fitTo(a.hist);
+      const m = fitTo(a),
+        off = new Set([...(a.love || []), ...(a.ban || []), ...a.hist.flatMap((r) => [r.a, r.b])]);
       return a.pool
+        .filter((q) => !q.some((i) => off.has(i) || S.h[i] > 1))
         .map(([x, y]) => ({ k: "b", a: x, b: y, p: m ? +predict(m, E, x, y).toFixed(3) : null }))
         .sort((p, q) => Math.abs((q.p ?? 0.5) - 0.5) - Math.abs((p.p ?? 0.5) - 0.5))
         .slice(0, a.n);
     },
     // Never-seen images the model expects you to love, spread over categories; hold-out images stay hidden
     discover: (a) => {
-      const R = analysis(a.hist);
+      const R = analysis(a);
       if (!R) return null;
-      const no = new Set(a.hist.flatMap((r) => [r.a, r.b]).concat(a.skip || [])),
+      const no = new Set(a.hist.flatMap((r) => [r.a, r.b]).concat(a.skip || [], a.love || [], a.ban || [])),
         cs = a.cats?.length ? a.cats : S.cats.map((_, c) => c),
         out = [],
         L = cs.map((c) => E.by[c].filter((i) => S.h[i] === 0 && !no.has(i)).sort((x, y) => R.mean[y] - R.mean[x]));
@@ -757,12 +848,36 @@ export function engine(get) {
         for (const l of L) if (l[k] != null && out.length < a.n) out.push(l[k]);
       return out;
     },
+    // Pictures of the same domain that look most like this one. Hold-out images stay hidden
+    near: (a) => {
+      const off = new Set(a.ban || []),
+        c0 = 1 + S.nx + S.nw,
+        len = (i) => {
+          let s = 0;
+          for (let j = 0; j < S.np; j++) s += F(i, c0 + j) ** 2;
+          return Math.sqrt(s) || 1;
+        },
+        l = len(a.i);
+      return E.by[S.g[a.i]]
+        .filter((i) => i !== a.i && S.h[i] === 0 && !off.has(i))
+        .map((i) => {
+          let s = 0;
+          for (let j = 0; j < S.np; j++) s += F(i, c0 + j) * F(a.i, c0 + j);
+          return [i, s / len(i) / l];
+        })
+        .sort((p, q) => q[1] - p[1])
+        .slice(0, a.n || 6)
+        .map((p) => p[0]);
+    },
     // Score outside images from their predicted features. v = [crowd, axes, words, components], fam and style = probabilities
     judge: (a) => {
-      const m = fitTo(a.hist);
+      const m = fitTo(a);
       if (!m) return null;
-      const R = analysis(a.hist),
-        won = [...new Set(learn(a.hist).map((r) => (r.c ? r.b : r.a)))],
+      const R = analysis(a),
+        off = new Set(a.ban),
+        won = [...new Set([...(a.love || []), ...learn(a.hist).map((r) => (r.c ? r.b : r.a))])].filter(
+          (i) => S.h[i] < 2 && !off.has(i),
+        ),
         pc = 1 + S.nx + S.nw;
       return a.items.map(({ c, v, fam, style }) => {
         const s = S.scene[c],
